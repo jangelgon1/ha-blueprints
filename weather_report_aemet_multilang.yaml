@@ -1,7 +1,7 @@
 blueprint:
   name: Informe Meteorológico Diario AEMET / Multilingüe (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.8.0 (2026-12-10)
+    **Version:** 1.8.1 (2026-12-10)
     Genera notificaciones meteorológicas detalladas en Español (ES), Inglés Británico (EN-GB) o Euskera (EU),
     optimizado para la integración oficial de AEMET y compatible con cualquier entidad weather.
     Envía un parte meteorológico limpio (temperaturas, sensación térmica, índice UV, humedad y viento)
@@ -189,7 +189,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.8.0"
+  blueprint_version: "1.8.1"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -560,10 +560,11 @@ action:
           {% else %}🌧️ Precipitation Notice - {{ region_name }}{% endif %}
         {% endif %}
 
-      # --- MENSAJE 1 (MÓVIL): SOLO DATOS METEOROLÓGICOS (COMPACTO, SIN ALERTAS NI SEPARADOR) ---
+      # --- MENSAJE 1 (MÓVIL): ESTADO Y TEMPERATURA ACTUAL EN LÍNEAS SEPARADAS ---
       mobile_weather_msg: >-
         {% if lang == 'es' %}
-          🌡️ {{ translated_cond }} | Ahora: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sensación: {{ apparent_temp }}{{ unit }}){% endif %}
+          ☁️ Estado: {{ translated_cond }}
+          🌡️ Ahora: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sensación: {{ apparent_temp }}{{ unit }}){% endif %}
           🌡️ Mín / Máx: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}
           💧 Humedad: {{ humidity }}%{% if uv_val is not none %} | ☀️ Índice UV: {{ uv_val }} ({{ uv_level }}){% endif %}
           💨 Viento:
@@ -571,7 +572,8 @@ action:
           • Mín / Máx hoy: {{ w_data.min_s if w_data.min_s is not none else 'N/D' }} ({{ min_dir }}) / {{ w_data.max_s if w_data.max_s is not none else 'N/D' }} {{ wind_unit }} ({{ max_dir }})
 
         {% elif lang == 'eu' %}
-          🌡️ {{ translated_cond }} | Orain: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sentsazioa: {{ apparent_temp }}{{ unit }}){% endif %}
+          ☁️ Egoera: {{ translated_cond }}
+          🌡️ Orain: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sentsazioa: {{ apparent_temp }}{{ unit }}){% endif %}
           🌡️ Min / Max: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}
           💧 Hezetasuna: {{ humidity }}%{% if uv_val is not none %} | ☀️ UV Indizea: {{ uv_val }} ({{ uv_level }}){% endif %}
           💨 Haizea:
@@ -579,7 +581,8 @@ action:
           • Min / Max gaur: {{ w_data.min_s if w_data.min_s is not none else 'E/E' }} ({{ min_dir }}) / {{ w_data.max_s if w_data.max_s is not none else 'E/E' }} {{ wind_unit }} ({{ max_dir }})
 
         {% else %}
-          🌡️ {{ translated_cond }} | Now: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Feels like: {{ apparent_temp }}{{ unit }}){% endif %}
+          ☁️ Condition: {{ translated_cond }}
+          🌡️ Now: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Feels like: {{ apparent_temp }}{{ unit }}){% endif %}
           🌡️ Low / High: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}
           💧 Humidity: {{ humidity }}%{% if uv_val is not none %} | ☀️ UV Index: {{ uv_val }} ({{ uv_level }}){% endif %}
           💨 Wind:
