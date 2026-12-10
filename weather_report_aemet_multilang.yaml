@@ -1,12 +1,12 @@
 blueprint:
   name: Informe Meteorológico Diario AEMET / Multilingüe (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.8.1 (2026-12-10)
+    **Version:** 1.9.0 (2026-12-10)
     Genera notificaciones meteorológicas detalladas en Español (ES), Inglés Británico (EN-GB) o Euskera (EU),
     optimizado para la integración oficial de AEMET y compatible con cualquier entidad weather.
     Envía un parte meteorológico limpio (temperaturas, sensación térmica, índice UV, humedad y viento)
-    y, únicamente cuando se espera lluvia/nieve o hay una alerta activa de Meteoalarm, envía un segundo
-    mensaje independiente con los avisos para evitar que Android/iOS recorten el texto.
+    con soporte para iconos e imágenes personalizadas y, únicamente cuando se espera lluvia/nieve o hay
+    una alerta activa de Meteoalarm, envía un segundo mensaje independiente con los avisos.
   domain: automation
   source_url: https://raw.githubusercontent.com/TU_USUARIO/TU_REPOSITORIO/main/weather_report_aemet_multilang.yaml
   author: Personalizado para AEMET / Home Assistant
@@ -112,7 +112,7 @@ blueprint:
                   device_class: safety
 
     notification_section:
-      name: Destinos de Notificación
+      name: Destinos y Apariencia de Notificación
       icon: mdi:cellphone-message
       input:
         enable_persistent:
@@ -134,6 +134,36 @@ blueprint:
           name: Servicio de notificación adicional (Opcional)
           description: >-
             Si usas un grupo de notificación (ej. notify.familia) o Telegram, escribe el nombre del servicio aquí.
+          default: ""
+          selector:
+            text: {}
+        notification_icon:
+          name: Icono de barra de estado en Android (Opcional)
+          description: >-
+            Icono Material Design que aparece en la barra superior de Android (ej. mdi:weather-partly-cloudy).
+            En las alertas cambia automáticamente a mdi:weather-lightning-rainy o mdi:alert.
+          default: "mdi:weather-partly-cloudy"
+          selector:
+            icon: {}
+        notification_icon_url:
+          name: URL o ruta de Icono lateral / Avatar (Opcional)
+          description: >-
+            Imagen cuadrada pequeña a la derecha de la notificación (ej. /local/weather_icon.png o https://...).
+            Si se deja vacío, usa el atributo entity_picture de la entidad meteorológica si existe.
+          default: ""
+          selector:
+            text: {}
+        notification_image_url:
+          name: URL o ruta de Imagen grande adjunta (Opcional)
+          description: >-
+            Imagen panorámica adjunta al desplegar la notificación (ej. /local/radar.gif, /api/camera_proxy/camera.radar o https://...).
+          default: ""
+          selector:
+            text: {}
+        alert_image_url:
+          name: URL o ruta de Imagen para alertas/lluvia (Opcional)
+          description: >-
+            Imagen opcional específica para el segundo mensaje de precipitación o Meteoalarm (ej. /local/alerta_meteo.png).
           default: ""
           selector:
             text: {}
@@ -189,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.8.1"
+  blueprint_version: "1.9.0"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -201,6 +231,10 @@ variables:
   enable_persistent: !input enable_persistent
   notify_devices: !input notify_devices
   custom_notify_service: !input custom_notify_service
+  notification_icon: !input notification_icon
+  notification_icon_url: !input notification_icon_url
+  notification_image_url: !input notification_image_url
+  alert_image_url: !input alert_image_url
   dashboard_path: !input dashboard_path
   external_url: !input external_url
   unit: !input temp_unit
@@ -279,6 +313,16 @@ action:
       entity_unit: "{{ state_attr(weather_entity, 'temperature_unit') | default('°C', true) }}"
       wind_unit: "{{ state_attr(weather_entity, 'wind_speed_unit') | default('km/h', true) }}"
 
+      # --- ICONOS E IMÁGENES DINÁMICOS ---
+      resolved_icon_url: >-
+        {% if notification_icon_url != '' %}
+          {{ notification_icon_url }}
+        {% elif state_attr(weather_entity, 'entity_picture') is not none %}
+          {{ state_attr(weather_entity, 'entity_picture') }}
+        {% else %}
+          ""
+        {% endif %}
+
       # --- TEMPERATURAS ---
       raw_temp: "{{ state_attr(weather_entity, 'temperature') }}"
       current_temp: >-
@@ -311,7 +355,7 @@ action:
           {{ raw_low | default('N/D', true) }}
         {% endif %}
 
-      # --- SENSACIÓN TÉRMICA (Sensor AEMET o atributo apparent_temperature) ---
+      # --- SENSACIÓN TÉRMICA ---
       has_app_sensor: "{{ apparent_temp_sensor is string and apparent_temp_sensor != '' and states(apparent_temp_sensor) not in ['unknown', 'unavailable', 'none'] }}"
       raw_app_temp: >-
         {% if has_app_sensor %}
@@ -334,7 +378,7 @@ action:
           {{ none }}
         {% endif %}
 
-      # --- ÍNDICE UV (Sensor AEMET o atributo uv_index) ---
+      # --- ÍNDICE UV ---
       has_uv_sensor: "{{ uv_index_sensor is string and uv_index_sensor != '' and states(uv_index_sensor) not in ['unknown', 'unavailable', 'none'] }}"
       raw_uv: >-
         {% if has_uv_sensor %}
@@ -364,7 +408,7 @@ action:
       # --- HUMEDAD ---
       humidity: "{{ state_attr(weather_entity, 'humidity') | default('N/D', true) }}"
 
-      # --- VIENTO (ACTUAL, MÍNIMO Y MÁXIMO + DIRECCIÓN) ---
+      # --- VIENTO ---
       cur_wind_spd: "{{ state_attr(weather_entity, 'wind_speed') }}"
       cur_wind_brg: "{{ state_attr(weather_entity, 'wind_bearing') }}"
 
@@ -404,7 +448,6 @@ action:
         {% endif %}
         {{ {'min_s': ns.min_s if ns.min_s != 9999 else none, 'min_b': ns.min_b, 'max_s': ns.max_s if ns.max_s != -1 else none, 'max_b': ns.max_b} }}
 
-      # Conversión de grados o texto cardinal a puntos cardinales localizados
       c_list: >-
         {% if lang == 'es' %}
           {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'] }}
@@ -481,6 +524,7 @@ action:
       # --- CONDICIÓN PARA SEGUNDO MENSAJE INDEPENDIENTE ---
       send_alert_msg: "{{ will_rain or will_snow or meteoalarm_active }}"
       is_exceptional: "{{ raw_cur_cond == 'exceptional' or raw_for_cond == 'exceptional' or meteoalarm_active }}"
+      alert_status_icon: "{{ 'mdi:alert' if meteoalarm_active else ('mdi:weather-snowy-heavy' if will_snow else 'mdi:weather-pouring') }}"
       report_timestamp: "{{ now().strftime('%Y-%m-%d %H:%M') }}"
 
       # --- TRADUCCIÓN DEL ESTADO DEL CIELO ---
@@ -560,7 +604,7 @@ action:
           {% else %}🌧️ Precipitation Notice - {{ region_name }}{% endif %}
         {% endif %}
 
-      # --- MENSAJE 1 (MÓVIL): ESTADO Y TEMPERATURA ACTUAL EN LÍNEAS SEPARADAS ---
+      # --- MENSAJE 1 (MÓVIL): SOLO DATOS METEOROLÓGICOS ---
       mobile_weather_msg: >-
         {% if lang == 'es' %}
           ☁️ Estado: {{ translated_cond }}
@@ -691,7 +735,7 @@ action:
           title: "{{ alert_title if is_urgent_ma_trigger else weather_title }}"
           message: "{{ persistent_msg }}"
 
-  # 2A. Mensaje 1 al móvil: Datos Meteorológicos (si no es un disparo exclusivo de alerta urgente Meteoalarm)
+  # 2A. Mensaje 1 al móvil: Datos Meteorológicos con icono e imagen opcionales
   - if:
       - condition: template
         value_template: "{{ not is_urgent_ma_trigger }}"
@@ -703,22 +747,31 @@ action:
               data:
                 title: "{{ weather_title }}"
                 message: "{{ mobile_weather_msg }}"
-                data:
-                  tag: "daily_weather_report"
-                  group: weather_daily
-                  channel: "Weather Report"
-                  importance: "default"
-                  ttl: 0
-                  priority: "normal"
-                  clickAction: "{{ dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0') }}"
-                  url: "{{ dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0') }}"
-                  actions: >-
-                    {% set act = [] %}
-                    {% if external_url != '' %}
-                      {% set label_ext = 'Ver AEMET' if lang == 'es' else ('Ikusi iragarpena' if lang == 'eu' else 'View Forecast') %}
-                      {% set act = act + [{'action': 'URI', 'title': label_ext, 'uri': external_url}] %}
-                    {% endif %}
-                    {{ act }}
+                data: >-
+                  {% set base = {
+                    'tag': 'daily_weather_report',
+                    'group': 'weather_daily',
+                    'channel': 'Weather Report',
+                    'importance': 'default',
+                    'ttl': 0,
+                    'priority': 'normal',
+                    'clickAction': dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0'),
+                    'url': dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0')
+                  } %}
+                  {% if notification_icon != '' %}
+                    {% set base = dict(base, notification_icon=notification_icon) %}
+                  {% endif %}
+                  {% if resolved_icon_url != '' %}
+                    {% set base = dict(base, icon_url=resolved_icon_url) %}
+                  {% endif %}
+                  {% if notification_image_url != '' %}
+                    {% set base = dict(base, image=notification_image_url) %}
+                  {% endif %}
+                  {% if external_url != '' %}
+                    {% set label_ext = 'Ver AEMET' if lang == 'es' else ('Ikusi iragarpena' if lang == 'eu' else 'View Forecast') %}
+                    {% set base = dict(base, actions=[{'action': 'URI', 'title': label_ext, 'uri': external_url}]) %}
+                  {% endif %}
+                  {{ base }}
 
   # 2B. Mensaje 2 al móvil: SOLO si hay previsión de lluvia/nieve o alerta activa de Meteoalarm
   - if:
@@ -732,22 +785,29 @@ action:
               data:
                 title: "{{ alert_title }}"
                 message: "{{ mobile_alert_msg }}"
-                data:
-                  tag: "weather_alerts_notice"
-                  group: weather_alerts
-                  channel: "{{ 'Weather Alerts' if is_exceptional else 'Weather Report' }}"
-                  importance: "{{ 'high' if is_exceptional else 'default' }}"
-                  ttl: 0
-                  priority: "{{ 'high' if is_exceptional else 'normal' }}"
-                  clickAction: "{{ dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0') }}"
-                  url: "{{ dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0') }}"
-                  actions: >-
-                    {% set act = [] %}
-                    {% if external_url != '' %}
-                      {% set label_ext = 'Ver AEMET' if lang == 'es' else ('Ikusi iragarpena' if lang == 'eu' else 'View Forecast') %}
-                      {% set act = act + [{'action': 'URI', 'title': label_ext, 'uri': external_url}] %}
-                    {% endif %}
-                    {{ act }}
+                data: >-
+                  {% set base = {
+                    'tag': 'weather_alerts_notice',
+                    'group': 'weather_alerts',
+                    'channel': 'Weather Alerts' if is_exceptional else 'Weather Report',
+                    'importance': 'high' if is_exceptional else 'default',
+                    'ttl': 0,
+                    'priority': 'high' if is_exceptional else 'normal',
+                    'notification_icon': alert_status_icon,
+                    'clickAction': dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0'),
+                    'url': dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0')
+                  } %}
+                  {% if resolved_icon_url != '' %}
+                    {% set base = dict(base, icon_url=resolved_icon_url) %}
+                  {% endif %}
+                  {% if alert_image_url != '' %}
+                    {% set base = dict(base, image=alert_image_url) %}
+                  {% endif %}
+                  {% if external_url != '' %}
+                    {% set label_ext = 'Ver AEMET' if lang == 'es' else ('Ikusi iragarpena' if lang == 'eu' else 'View Forecast') %}
+                    {% set base = dict(base, actions=[{'action': 'URI', 'title': label_ext, 'uri': external_url}]) %}
+                  {% endif %}
+                  {{ base }}
 
   # 3. Servicio de notificación adicional opcional (ej. notify.familia o Telegram)
   - if:
