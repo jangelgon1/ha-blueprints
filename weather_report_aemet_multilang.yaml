@@ -368,7 +368,7 @@ action:
       has_wind_max_sensor: "{{ wind_max_sensor is string and wind_max_sensor != '' and states(wind_max_sensor) not in ['unknown', 'unavailable', 'none'] }}"
       sensor_max_val: "{{ states(wind_max_sensor) | float(-1) if has_wind_max_sensor else -1 }}"
 
-      wind_stats: >-
+      w_data: >-
         {% set ns = namespace(min_s=9999, min_b=none, max_s=-1, max_b=none) %}
         {% if cur_wind_spd is number %}
           {% set ns.min_s = cur_wind_spd %}
@@ -395,20 +395,17 @@ action:
         {% if sensor_max_val > ns.max_s %}
           {% set ns.max_s = sensor_max_val %}
         {% endif %}
-        {{ {'min_s': ns.min_s if ns.min_s != 9999 else none, 'min_b': ns.min_b, 'max_s': ns.max_s if ns.max_s != -1 else none, 'max_b': ns.max_b} | tojson }}
-
-      w_data: "{{ wind_stats | from_json }}"
+        {{ {'min_s': ns.min_s if ns.min_s != 9999 else none, 'min_b': ns.min_b, 'max_s': ns.max_s if ns.max_s != -1 else none, 'max_b': ns.max_b} }}
 
       # Conversión de grados o texto cardinal a puntos cardinales localizados
-      cardinals: >-
+      c_list: >-
         {% if lang == 'es' %}
-          {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'] | tojson }}
+          {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'] }}
         {% elif lang == 'eu' %}
-          {{ ['I', 'IIE', 'IE', 'EIE', 'E', 'EHE', 'HE', 'HHE', 'H', 'HHM', 'HM', 'MHM', 'M', 'MIM', 'IM', 'IIM'] | tojson }}
+          {{ ['I', 'IIE', 'IE', 'EIE', 'E', 'EHE', 'HE', 'HHE', 'H', 'HHM', 'HM', 'MHM', 'M', 'MIM', 'IM', 'IIM'] }}
         {% else %}
-          {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'] | tojson }}
+          {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'] }}
         {% endif %}
-      c_list: "{{ cardinals | from_json }}"
 
       cur_dir: >-
         {% if cur_wind_brg is number %}
