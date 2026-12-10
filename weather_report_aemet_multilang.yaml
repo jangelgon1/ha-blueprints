@@ -1,0 +1,690 @@
+blueprint:
+  name: Informe Meteorológico Diario AEMET / Multilingüe (ES / EN-GB / EU)
+  description: >-
+    Genera notificaciones meteorológicas detalladas en Español (ES), Inglés Británico (EN-GB) o Euskera (EU),
+    optimizado para la integración oficial de AEMET y compatible con cualquier entidad weather.
+    Incluye temperaturas (actual, mínima y máxima), sensación térmica, índice UV, humedad, viento
+    (velocidad y dirección actual, mínima y máxima), predicción de lluvia/nieve y alertas inmediatas de Meteoalarm.
+  domain: automation
+  input:
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
+      input:
+        language:
+          name: Idioma de la notificación
+          description: Selecciona el idioma en el que se redactará el informe.
+          default: "es"
+          selector:
+            select:
+              options:
+                - label: Español (España)
+                  value: "es"
+                - label: English (UK)
+                  value: "en"
+                - label: Euskara
+                  value: "eu"
+
+    weather_section:
+      name: Configuración Meteorológica (AEMET)
+      icon: mdi:weather-partly-cloudy
+      input:
+        weather_entity:
+          name: Entidad del Tiempo (AEMET)
+          description: Entidad meteorológica principal (ej. weather.aemet).
+          selector:
+            entity:
+              domain: weather
+        custom_location_name:
+          name: Nombre personalizado de ubicación (Opcional)
+          description: Sustituye el nombre de la entidad por tu municipio (ej. "Moreaga").
+          default: ""
+          selector:
+            text: {}
+        temp_unit:
+          name: Unidad de Temperatura
+          description: Elige entre grados Celsius (°C) o Fahrenheit (°F).
+          default: "°C"
+          selector:
+            select:
+              options:
+                - label: Celsius (°C)
+                  value: "°C"
+                - label: Fahrenheit (°F)
+                  value: "°F"
+        apparent_temp_sensor:
+          name: Sensor de sensación térmica de AEMET (Opcional)
+          description: >-
+            Selecciona el sensor de sensación térmica si está disponible (ej. sensor.aemet_apparent_temperature).
+            Si se deja vacío, intentará leer el atributo apparent_temperature de la entidad weather.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+        uv_index_sensor:
+          name: Sensor de Índice UV de AEMET (Opcional)
+          description: >-
+            Selecciona el sensor de radiación ultravioleta (ej. sensor.aemet_uv_index).
+            Si se deja vacío, intentará leer el atributo uv_index de la entidad weather o del pronóstico.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+        wind_max_sensor:
+          name: Sensor de racha/velocidad máxima de viento de AEMET (Opcional)
+          description: >-
+            Sensor de racha máxima (ej. sensor.aemet_wind_max_speed) para complementar el cálculo horario.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+        meteoalarm_entity:
+          name: Entidad de Meteoalarm (Opcional)
+          description: Sensor binario de la integración Meteoalarm (ej. binary_sensor.meteoalarm).
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+
+    notification_section:
+      name: Destinos de Notificación
+      icon: mdi:cellphone-message
+      input:
+        enable_persistent:
+          name: Crear notificación persistente en Home Assistant
+          description: Muestra el informe en la barra lateral de notificaciones de Home Assistant.
+          default: true
+          selector:
+            boolean: {}
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: Selecciona uno o varios teléfonos/tablets con la app oficial de Home Assistant instalada.
+          default: []
+          selector:
+            device:
+              integration: mobile_app
+              multiple: true
+        custom_notify_service:
+          name: Servicio de notificación adicional (Opcional)
+          description: >-
+            Si usas un grupo de notificación (ej. notify.familia) o Telegram, escribe el nombre del servicio aquí.
+          default: ""
+          selector:
+            text: {}
+
+    trigger_section:
+      name: Disparadores (Triggers)
+      icon: mdi:clock-outline
+      input:
+        notification_time:
+          name: Hora programada diaria
+          description: Hora a la que se enviará el informe automáticamente.
+          default: "07:30:00"
+          selector:
+            time: {}
+        auto_trigger_meteoalarm:
+          name: Aviso inmediato al activarse Meteoalarm
+          description: >-
+            Si está activado, enviará una notificación urgente automáticamente en cuanto el sensor
+            de Meteoalarm pase a activo (on) o cambie el titular de la alerta, fuera de la hora programada.
+          default: true
+          selector:
+            boolean: {}
+        nfc_tag:
+          name: ID de etiqueta NFC (Opcional)
+          description: Escanear esta etiqueta lanzará el informe.
+          default: ""
+          selector:
+            text: {}
+        helper_trigger:
+          name: Ayudante Input Boolean (Opcional)
+          description: Interruptor virtual para lanzar el informe manualmente.
+          default: []
+          selector:
+            entity:
+              domain: input_boolean
+
+    link_section:
+      name: Enlaces y Acciones
+      icon: mdi:link-variant
+      input:
+        dashboard_path:
+          name: Ruta interna del panel de Home Assistant (Opcional)
+          description: Ruta a tu dashboard (ej. /lovelace/tiempo). Al pulsar la notificación móvil se abrirá esta vista.
+          default: ""
+          selector:
+            text: {}
+        external_url:
+          name: Enlace meteorológico externo (Opcional)
+          description: URL a la web de AEMET de tu municipio o servicio externo.
+          default: ""
+          selector:
+            text: {}
+
+trigger:
+  - platform: time
+    at: !input notification_time
+    id: trigger_time
+  - platform: tag
+    tag_id: !input nfc_tag
+    id: trigger_nfc
+  - platform: state
+    entity_id: !input helper_trigger
+    to: "on"
+    id: trigger_helper
+  - platform: state
+    entity_id: !input meteoalarm_entity
+    from: "off"
+    to: "on"
+    id: trigger_meteoalarm_on
+  - platform: state
+    entity_id: !input meteoalarm_entity
+    attribute: headline
+    id: trigger_meteoalarm_update
+
+condition:
+  - condition: or
+    conditions:
+      - condition: trigger
+        id:
+          - trigger_time
+          - trigger_nfc
+          - trigger_helper
+      - condition: and
+        conditions:
+          - condition: trigger
+            id:
+              - trigger_meteoalarm_on
+              - trigger_meteoalarm_update
+          - condition: template
+            value_template: >-
+              {% set auto_ma = !input auto_trigger_meteoalarm %}
+              {% set ma_ent = !input meteoalarm_entity %}
+              {{ auto_ma and ma_ent is string and ma_ent != '' and is_state(ma_ent, 'on') }}
+
+action:
+  - if:
+      - condition: trigger
+        id: trigger_helper
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input helper_trigger
+
+  - variables:
+      lang: !input language
+      weather_entity: !input weather_entity
+      custom_location_name: !input custom_location_name
+      apparent_temp_sensor: !input apparent_temp_sensor
+      uv_index_sensor: !input uv_index_sensor
+      wind_max_sensor: !input wind_max_sensor
+      meteoalarm_entity: !input meteoalarm_entity
+      enable_persistent: !input enable_persistent
+      notify_devices: !input notify_devices
+      custom_notify_service: !input custom_notify_service
+      dashboard_path: !input dashboard_path
+      external_url: !input external_url
+      unit: !input temp_unit
+      is_urgent_ma_trigger: "{{ trigger.id in ['trigger_meteoalarm_on', 'trigger_meteoalarm_update'] }}"
+
+  # Obtener pronóstico diario de AEMET
+  - action: weather.get_forecasts
+    target:
+      entity_id: "{{ weather_entity }}"
+    data:
+      type: daily
+    response_variable: daily_forecast
+
+  # Obtener pronóstico horario de AEMET
+  - action: weather.get_forecasts
+    target:
+      entity_id: "{{ weather_entity }}"
+    data:
+      type: hourly
+    response_variable: hourly_forecast
+    continue_on_error: true
+
+  - variables:
+      region_name: >-
+        {{ custom_location_name if custom_location_name != "" else state_attr(weather_entity, 'friendly_name') | default('Local', true) }}
+      entity_unit: "{{ state_attr(weather_entity, 'temperature_unit') | default('°C', true) }}"
+      wind_unit: "{{ state_attr(weather_entity, 'wind_speed_unit') | default('km/h', true) }}"
+
+      # --- TEMPERATURAS ---
+      raw_temp: "{{ state_attr(weather_entity, 'temperature') }}"
+      current_temp: >-
+        {% set t = raw_temp | float(0) %}
+        {% if unit == '°F' and 'C' in entity_unit and raw_temp is not none %}
+          {{ (t * 9/5 + 32) | round(1) }}
+        {% else %}
+          {{ raw_temp | default('N/D', true) }}
+        {% endif %}
+
+      today: >-
+        {{ daily_forecast[weather_entity].forecast[0] if
+        (daily_forecast is defined and weather_entity in daily_forecast and daily_forecast[weather_entity].forecast | length > 0) else {} }}
+
+      raw_high: "{{ today.get('temperature') }}"
+      high_temp: >-
+        {% set t = raw_high | float(0) %}
+        {% if unit == '°F' and 'C' in entity_unit and raw_high is not none %}
+          {{ (t * 9/5 + 32) | round(1) }}
+        {% else %}
+          {{ raw_high | default('N/D', true) }}
+        {% endif %}
+
+      raw_low: "{{ today.get('templow') }}"
+      low_temp: >-
+        {% set t = raw_low | float(0) %}
+        {% if unit == '°F' and 'C' in entity_unit and raw_low is not none %}
+          {{ (t * 9/5 + 32) | round(1) }}
+        {% else %}
+          {{ raw_low | default('N/D', true) }}
+        {% endif %}
+
+      # --- SENSACIÓN TÉRMICA (Sensor AEMET o atributo apparent_temperature) ---
+      has_app_sensor: "{{ apparent_temp_sensor is string and apparent_temp_sensor != '' and states(apparent_temp_sensor) not in ['unknown', 'unavailable', 'none'] }}"
+      raw_app_temp: >-
+        {% if has_app_sensor %}
+          {{ states(apparent_temp_sensor) }}
+        {% elif state_attr(weather_entity, 'apparent_temperature') is not none %}
+          {{ state_attr(weather_entity, 'apparent_temperature') }}
+        {% else %}
+          {{ none }}
+        {% endif %}
+      app_sensor_unit: "{{ state_attr(apparent_temp_sensor, 'unit_of_measurement') | default(entity_unit, true) if has_app_sensor else entity_unit }}"
+      apparent_temp: >-
+        {% if raw_app_temp is not none %}
+          {% set t = raw_app_temp | float(0) %}
+          {% if unit == '°F' and 'C' in app_sensor_unit %}
+            {{ (t * 9/5 + 32) | round(1) }}
+          {% else %}
+            {{ t | round(1) }}
+          {% endif %}
+        {% else %}
+          {{ none }}
+        {% endif %}
+
+      # --- ÍNDICE UV (Sensor AEMET o atributo uv_index) ---
+      has_uv_sensor: "{{ uv_index_sensor is string and uv_index_sensor != '' and states(uv_index_sensor) not in ['unknown', 'unavailable', 'none'] }}"
+      raw_uv: >-
+        {% if has_uv_sensor %}
+          {{ states(uv_index_sensor) }}
+        {% elif state_attr(weather_entity, 'uv_index') is not none %}
+          {{ state_attr(weather_entity, 'uv_index') }}
+        {% elif today.get('uv_index') is not none %}
+          {{ today.get('uv_index') }}
+        {% else %}
+          {{ none }}
+        {% endif %}
+      uv_val: "{{ raw_uv | float(0) | round(1) if raw_uv is not none else none }}"
+      uv_level: >-
+        {% if uv_val is not none %}
+          {% set u = uv_val | float(0) %}
+          {% if lang == 'es' %}
+            {% if u < 3 %}Bajo{% elif u < 6 %}Moderado{% elif u < 8 %}Alto{% elif u < 11 %}Muy alto{% else %}Extremo{% endif %}
+          {% elif lang == 'eu' %}
+            {% if u < 3 %}Baxua{% elif u < 6 %}Ertaina{% elif u < 8 %}Altua{% elif u < 11 %}Oso altua{% else %}Muturrekoa{% endif %}
+          {% else %}
+            {% if u < 3 %}Low{% elif u < 6 %}Moderate{% elif u < 8 %}High{% elif u < 11 %}Very high{% else %}Extreme{% endif %}
+          {% endif %}
+        {% else %}
+          ""
+        {% endif %}
+
+      # --- HUMEDAD ---
+      humidity: "{{ state_attr(weather_entity, 'humidity') | default('N/D', true) }}"
+
+      # --- VIENTO (ACTUAL, MÍNIMO Y MÁXIMO + DIRECCIÓN) ---
+      cur_wind_spd: "{{ state_attr(weather_entity, 'wind_speed') }}"
+      cur_wind_brg: "{{ state_attr(weather_entity, 'wind_bearing') }}"
+
+      hourly_list: >-
+        {{ (hourly_forecast[weather_entity].forecast[:24] if
+        (hourly_forecast is defined and weather_entity in hourly_forecast and hourly_forecast[weather_entity].forecast is defined) else []) }}
+
+      has_wind_max_sensor: "{{ wind_max_sensor is string and wind_max_sensor != '' and states(wind_max_sensor) not in ['unknown', 'unavailable', 'none'] }}"
+      sensor_max_val: "{{ states(wind_max_sensor) | float(-1) if has_wind_max_sensor else -1 }}"
+
+      wind_stats: >-
+        {% set ns = namespace(min_s=9999, min_b=none, max_s=-1, max_b=none) %}
+        {% if cur_wind_spd is number %}
+          {% set ns.min_s = cur_wind_spd %}
+          {% set ns.min_b = cur_wind_brg %}
+          {% set ns.max_s = cur_wind_spd %}
+          {% set ns.max_b = cur_wind_brg %}
+        {% endif %}
+        {% for h in hourly_list %}
+          {% if h.wind_speed is defined and h.wind_speed is number %}
+            {% if h.wind_speed < ns.min_s %}
+              {% set ns.min_s = h.wind_speed %}
+              {% set ns.min_b = h.wind_bearing | default(none) %}
+            {% endif %}
+            {% if h.wind_speed > ns.max_s %}
+              {% set ns.max_s = h.wind_speed %}
+              {% set ns.max_b = h.wind_bearing | default(none) %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {% if ns.max_s == -1 and today.wind_speed is defined %}
+          {% set ns.max_s = today.wind_speed %}
+          {% set ns.max_b = today.wind_bearing | default(none) %}
+        {% endif %}
+        {% if sensor_max_val > ns.max_s %}
+          {% set ns.max_s = sensor_max_val %}
+        {% endif %}
+        {{ {'min_s': ns.min_s if ns.min_s != 9999 else none, 'min_b': ns.min_b, 'max_s': ns.max_s if ns.max_s != -1 else none, 'max_b': ns.max_b} | tojson }}
+
+      w_data: "{{ wind_stats | from_json }}"
+
+      # Conversión de grados o texto cardinal a puntos cardinales localizados
+      cardinals: >-
+        {% if lang == 'es' %}
+          {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'] | tojson }}
+        {% elif lang == 'eu' %}
+          {{ ['I', 'IIE', 'IE', 'EIE', 'E', 'EHE', 'HE', 'HHE', 'H', 'HHM', 'HM', 'MHM', 'M', 'MIM', 'IM', 'IIM'] | tojson }}
+        {% else %}
+          {{ ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'] | tojson }}
+        {% endif %}
+      c_list: "{{ cardinals | from_json }}"
+
+      cur_dir: >-
+        {% if cur_wind_brg is number %}
+          {{ c_list[((cur_wind_brg | float / 22.5) + 0.5) | int % 16] }} ({{ cur_wind_brg | int }}°)
+        {% elif cur_wind_brg is string and cur_wind_brg != '' %}
+          {{ cur_wind_brg }}
+        {% else %}
+          -
+        {% endif %}
+
+      min_dir: >-
+        {% set b = w_data.min_b %}
+        {% if b is number %}
+          {{ c_list[((b | float / 22.5) + 0.5) | int % 16] }} ({{ b | int }}°)
+        {% elif b is string and b != '' %}
+          {{ b }}
+        {% else %}
+          -
+        {% endif %}
+
+      max_dir: >-
+        {% set b = w_data.max_b %}
+        {% if b is number %}
+          {{ c_list[((b | float / 22.5) + 0.5) | int % 16] }} ({{ b | int }}°)
+        {% elif b is string and b != '' %}
+          {{ b }}
+        {% else %}
+          -
+        {% endif %}
+
+      # --- LLUVIA Y NIEVE ---
+      raw_cur_cond: "{{ states(weather_entity) | lower }}"
+      raw_for_cond: "{{ today.get('condition', '') | lower }}"
+      precip_prob: "{{ today.get('precipitation_probability', none) }}"
+      precip_amount: "{{ today.get('precipitation', 0) | float(0) }}"
+
+      will_snow: >-
+        {{ 'snow' in raw_for_cond or 'snow' in raw_cur_cond }}
+      will_rain: >-
+        {{ not will_snow and ('rain' in raw_for_cond or 'pouring' in raw_for_cond or 'lightning' in raw_for_cond or 'hail' in raw_for_cond or 'rain' in raw_cur_cond or (precip_prob is number and precip_prob >= 40) or precip_amount > 0) }}
+
+      precip_summary: >-
+        {% set prob_str = ' (' ~ precip_prob ~ '%)' if precip_prob is not none else '' %}
+        {% if lang == 'es' %}
+          {% if will_snow %}❄️ Sí, se espera nieve{{ prob_str }}.
+          {% elif will_rain %}🌧️ Sí, se espera lluvia{{ prob_str }}.
+          {% else %}☀️ No se esperan lluvias ni nieve{{ prob_str }}.{% endif %}
+        {% elif lang == 'eu' %}
+          {% if will_snow %}❄️ Bai, elurra espero da{{ prob_str }}.
+          {% elif will_rain %}🌧️ Bai, euria espero da{{ prob_str }}.
+          {% else %}☀️ Ez da euririk edo elurrik espero{{ prob_str }}.{% endif %}
+        {% else %}
+          {% if will_snow %}❄️ Yes, snow is expected{{ prob_str }}.
+          {% elif will_rain %}🌧️ Yes, rain is expected{{ prob_str }}.
+          {% else %}☀️ No rain or snow expected{{ prob_str }}.{% endif %}
+        {% endif %}
+
+      # --- METEOALARM ---
+      has_meteoalarm_entity: "{{ meteoalarm_entity is string and meteoalarm_entity != '' }}"
+      meteoalarm_active: "{{ has_meteoalarm_entity and is_state(meteoalarm_entity, 'on') }}"
+      ma_headline: "{{ state_attr(meteoalarm_entity, 'headline') | default('', true) if has_meteoalarm_entity else '' }}"
+      ma_event: "{{ state_attr(meteoalarm_entity, 'event') | default('', true) if has_meteoalarm_entity else '' }}"
+      ma_severity: "{{ state_attr(meteoalarm_entity, 'severity') | default('', true) if has_meteoalarm_entity else '' }}"
+      ma_desc: "{{ state_attr(meteoalarm_entity, 'description') | default('', true) if has_meteoalarm_entity else '' }}"
+
+      is_exceptional: "{{ raw_cur_cond == 'exceptional' or raw_for_cond == 'exceptional' or meteoalarm_active }}"
+      report_timestamp: "{{ now().strftime('%Y-%m-%d %H:%M') }}"
+
+      # --- TRADUCCIÓN DEL ESTADO DEL CIELO ---
+      cond_map_es:
+        clear-night: Despejado (noche)
+        cloudy: Nublado
+        exceptional: Fenómeno excepcional
+        fog: Niebla
+        hail: Granizo
+        lightning: Tormenta eléctrica
+        lightning-rainy: Tormenta con lluvia
+        partlycloudy: Parcialmente nublado
+        pouring: Lluvia intensa
+        rainy: Lluvia
+        snowy: Nieve
+        snowy-rainy: Aguanieve
+        sunny: Soleado
+        windy: Ventoso
+        windy-variant: Ventoso con nubes
+      cond_map_eu:
+        clear-night: Ostarteak (gaua)
+        cloudy: Hodeitsu
+        exceptional: Ezohiko fenomenoa
+        fog: Lainoa
+        hail: Txingorra
+        lightning: Ekaitz elektrikoa
+        lightning-rainy: Ekaitza eta euria
+        partlycloudy: Hodei eta ostarteak
+        pouring: Euri zaparradak
+        rainy: Euria
+        snowy: Elurra
+        snowy-rainy: Elur-bustia
+        sunny: Eguzkitsu
+        windy: Haizetsua
+        windy-variant: Haizetsua eta hodeitsu
+      cond_map_en:
+        clear-night: Clear night
+        cloudy: Cloudy
+        exceptional: Exceptional weather
+        fog: Fog
+        hail: Hail
+        lightning: Lightning
+        lightning-rainy: Thunderstorm with rain
+        partlycloudy: Partly cloudy
+        pouring: Pouring rain
+        rainy: Rainy
+        snowy: Snowy
+        snowy-rainy: Sleet
+        sunny: Sunny
+        windy: Windy
+        windy-variant: Windy and cloudy
+
+      translated_cond: >-
+        {% if lang == 'es' %}
+          {{ cond_map_es.get(raw_cur_cond, raw_cur_cond | replace('-', ' ') | title) }}
+        {% elif lang == 'eu' %}
+          {{ cond_map_eu.get(raw_cur_cond, raw_cur_cond | replace('-', ' ') | title) }}
+        {% else %}
+          {{ cond_map_en.get(raw_cur_cond, raw_cur_cond | replace('-', ' ') | title) }}
+        {% endif %}
+
+      notif_title: >-
+        {% if lang == 'es' %}
+          {% if is_urgent_ma_trigger %}🚨 Nueva Alerta Meteoalarm - {{ region_name }}
+          {% elif is_exceptional %}⚠️ Alerta Meteorológica - {{ region_name }}
+          {% else %}☀️ El Tiempo en {{ region_name }}{% endif %}
+        {% elif lang == 'eu' %}
+          {% if is_urgent_ma_trigger %}🚨 Meteoalarm Alerta Berria - {{ region_name }}
+          {% elif is_exceptional %}⚠️ Eguraldi Alerta - {{ region_name }}
+          {% else %}☀️ Eguraldia: {{ region_name }}{% endif %}
+        {% else %}
+          {% if is_urgent_ma_trigger %}🚨 New Meteoalarm Warning - {{ region_name }}
+          {% elif is_exceptional %}⚠️ Weather Warning - {{ region_name }}
+          {% else %}☀️ Weather Report: {{ region_name }}{% endif %}
+        {% endif %}
+
+      # --- MENSAJE PARA PERSISTENT NOTIFICATION (HTML/Markdown) ---
+      persistent_msg: >-
+        {% if lang == 'es' %}
+          ### 📍 Ubicación: <b>{{ region_name }}</b><br><br>
+          {% if meteoalarm_active %}
+            🚨 <b>ALERTA METEOALARM ({{ ma_severity | upper }}):</b> {{ ma_headline or ma_event }}<br>
+            {% if ma_desc != '' %}<i>{{ ma_desc[:260] }}{{ '...' if ma_desc | length > 260 else '' }}</i><br>{% endif %}<br>
+          {% elif has_meteoalarm_entity %}
+            ✅ <b>Meteoalarm:</b> Sin alertas activas.<br><br>
+          {% endif %}
+          <b>🌡️ Temperatura y Estado:</b><br>
+          • Estado actual: {{ translated_cond }}<br>
+          • Temperatura ahora: <b>{{ current_temp }}{{ unit }}</b>{% if apparent_temp is not none %} (Sensación térmica: <b>{{ apparent_temp }}{{ unit }}</b>){% endif %}<br>
+          • Mínima / Máxima: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}<br>
+          • Humedad: {{ humidity }}%
+          {% if uv_val is not none %}<br>• Índice UV: <b>{{ uv_val }}</b> ({{ uv_level }}){% endif %}<br><br>
+          <b>🌧️ Precipitación (Lluvia / Nieve):</b><br>
+          • {{ precip_summary }}<br><br>
+          <b>💨 Viento (Velocidad y Dirección):</b><br>
+          • Ahora: {{ cur_wind_spd if cur_wind_spd is not none else 'N/D' }} {{ wind_unit }} ({{ cur_dir }})<br>
+          • Mínimo hoy: {{ w_data.min_s if w_data.min_s is not none else 'N/D' }} {{ wind_unit }} ({{ min_dir }})<br>
+          • Máximo hoy: {{ w_data.max_s if w_data.max_s is not none else 'N/D' }} {{ wind_unit }} ({{ max_dir }})
+          {% if dashboard_path != "" or external_url != "" %}<br><br><b>🔗 Más detalles:</b>{% endif %}
+          {% if dashboard_path != "" %}<br> • Abrir [Panel de Home Assistant]({{ dashboard_path }}){% endif %}
+          {% if external_url != "" %}<br> • Ver [Pronóstico AEMET]({{ external_url }}){% endif %}
+          <br><br><sub>🕒 Actualizado: {{ report_timestamp }}</sub>
+
+        {% elif lang == 'eu' %}
+          ### 📍 Kokapena: <b>{{ region_name }}</b><br><br>
+          {% if meteoalarm_active %}
+            🚨 <b>METEOALARM ALERTA ({{ ma_severity | upper }}):</b> {{ ma_headline or ma_event }}<br>
+            {% if ma_desc != '' %}<i>{{ ma_desc[:260] }}{{ '...' if ma_desc | length > 260 else '' }}</i><br>{% endif %}<br>
+          {% elif has_meteoalarm_entity %}
+            ✅ <b>Meteoalarm:</b> Ez dago alerta aktiborik.<br><br>
+          {% endif %}
+          <b>🌡️ Tenperatura eta Egoera:</b><br>
+          • Uneko egoera: {{ translated_cond }}<br>
+          • Uneko tenperatura: <b>{{ current_temp }}{{ unit }}</b>{% if apparent_temp is not none %} (Sentsazio termikoa: <b>{{ apparent_temp }}{{ unit }}</b>){% endif %}<br>
+          • Minimoa / Maximoa: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}<br>
+          • Hezetasuna: {{ humidity }}%
+          {% if uv_val is not none %}<br>• UV Indizea: <b>{{ uv_val }}</b> ({{ uv_level }}){% endif %}<br><br>
+          <b>🌧️ Prezipitazioa (Euria / Elurra):</b><br>
+          • {{ precip_summary }}<br><br>
+          <b>💨 Haizea (Abiadura eta Norabidea):</b><br>
+          • Orain: {{ cur_wind_spd if cur_wind_spd is not none else 'E/E' }} {{ wind_unit }} ({{ cur_dir }})<br>
+          • Gaurko minimoa: {{ w_data.min_s if w_data.min_s is not none else 'E/E' }} {{ wind_unit }} ({{ min_dir }})<br>
+          • Gaurko maximoa: {{ w_data.max_s if w_data.max_s is not none else 'E/E' }} {{ wind_unit }} ({{ max_dir }})
+          {% if dashboard_path != "" or external_url != "" %}<br><br><b>🔗 Xehetasun gehiago:</b>{% endif %}
+          {% if dashboard_path != "" %}<br> • Ireki [Home Assistant Panela]({{ dashboard_path }}){% endif %}
+          {% if external_url != "" %}<br> • Ikusi [Kanpoko iragarpena]({{ external_url }}){% endif %}
+          <br><br><sub>🕒 Eguneratua: {{ report_timestamp }}</sub>
+
+        {% else %}
+          ### 📍 Location: <b>{{ region_name }}</b><br><br>
+          {% if meteoalarm_active %}
+            🚨 <b>METEOALARM WARNING ({{ ma_severity | upper }}):</b> {{ ma_headline or ma_event }}<br>
+            {% if ma_desc != '' %}<i>{{ ma_desc[:260] }}{{ '...' if ma_desc | length > 260 else '' }}</i><br>{% endif %}<br>
+          {% elif has_meteoalarm_entity %}
+            ✅ <b>Meteoalarm:</b> No active weather warnings.<br><br>
+          {% endif %}
+          <b>🌡️ Temperature & Conditions:</b><br>
+          • Current condition: {{ translated_cond }}<br>
+          • Current temperature: <b>{{ current_temp }}{{ unit }}</b>{% if apparent_temp is not none %} (Feels like: <b>{{ apparent_temp }}{{ unit }}</b>){% endif %}<br>
+          • Low / High: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}<br>
+          • Humidity: {{ humidity }}%
+          {% if uv_val is not none %}<br>• UV Index: <b>{{ uv_val }}</b> ({{ uv_level }}){% endif %}<br><br>
+          <b>🌧️ Precipitation (Rain / Snow):</b><br>
+          • {{ precip_summary }}<br><br>
+          <b>💨 Wind (Speed & Direction):</b><br>
+          • Now: {{ cur_wind_spd if cur_wind_spd is not none else 'N/A' }} {{ wind_unit }} ({{ cur_dir }})<br>
+          • Today's minimum: {{ w_data.min_s if w_data.min_s is not none else 'N/A' }} {{ wind_unit }} ({{ min_dir }})<br>
+          • Today's maximum: {{ w_data.max_s if w_data.max_s is not none else 'N/A' }} {{ wind_unit }} ({{ max_dir }})
+          {% if dashboard_path != "" or external_url != "" %}<br><br><b>🔗 More Details:</b>{% endif %}
+          {% if dashboard_path != "" %}<br> • Open [Home Assistant Dashboard]({{ dashboard_path }}){% endif %}
+          {% if external_url != "" %}<br> • View [External Forecast]({{ external_url }}){% endif %}
+          <br><br><sub>🕒 Updated: {{ report_timestamp }}</sub>
+        {% endif %}
+
+      # --- MENSAJE LIMPIO PARA APP MÓVIL ---
+      mobile_msg: >-
+        {% if lang == 'es' %}
+          {% if meteoalarm_active %}🚨 ALERTA ({{ ma_severity | upper }}): {{ ma_headline or ma_event }}{% if ma_desc != '' %} - {{ ma_desc[:140] }}{{ '...' if ma_desc | length > 140 else '' }}{% endif %}
+          {% elif has_meteoalarm_entity %}✅ Meteoalarm: Sin alertas activas.
+          {% endif %}🌡️ {{ translated_cond }} | Ahora: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sensación: {{ apparent_temp }}{{ unit }}){% endif %} | Mín/Máx: {{ low_temp }}{{ unit }}/{{ high_temp }}{{ unit }}
+          💧 Humedad: {{ humidity }}%{% if uv_val is not none %} | ☀️ Índice UV: {{ uv_val }} ({{ uv_level }}){% endif %}
+          {{ precip_summary }}
+          💨 Viento:
+          • Ahora: {{ cur_wind_spd if cur_wind_spd is not none else 'N/D' }} {{ wind_unit }} ({{ cur_dir }})
+          • Mín / Máx hoy: {{ w_data.min_s if w_data.min_s is not none else 'N/D' }} ({{ min_dir }}) / {{ w_data.max_s if w_data.max_s is not none else 'N/D' }} {{ wind_unit }} ({{ max_dir }})
+
+        {% elif lang == 'eu' %}
+          {% if meteoalarm_active %}🚨 ALERTA ({{ ma_severity | upper }}): {{ ma_headline or ma_event }}{% if ma_desc != '' %} - {{ ma_desc[:140] }}{{ '...' if ma_desc | length > 140 else '' }}{% endif %}
+          {% elif has_meteoalarm_entity %}✅ Meteoalarm: Ez dago alerta aktiborik.
+          {% endif %}🌡️ {{ translated_cond }} | Orain: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sentsazioa: {{ apparent_temp }}{{ unit }}){% endif %} | Min/Max: {{ low_temp }}{{ unit }}/{{ high_temp }}{{ unit }}
+          💧 Hezetasuna: {{ humidity }}%{% if uv_val is not none %} | ☀️ UV Indizea: {{ uv_val }} ({{ uv_level }}){% endif %}
+          {{ precip_summary }}
+          💨 Haizea:
+          • Orain: {{ cur_wind_spd if cur_wind_spd is not none else 'E/E' }} {{ wind_unit }} ({{ cur_dir }})
+          • Min / Max gaur: {{ w_data.min_s if w_data.min_s is not none else 'E/E' }} ({{ min_dir }}) / {{ w_data.max_s if w_data.max_s is not none else 'E/E' }} {{ wind_unit }} ({{ max_dir }})
+
+        {% else %}
+          {% if meteoalarm_active %}🚨 WARNING ({{ ma_severity | upper }}): {{ ma_headline or ma_event }}{% if ma_desc != '' %} - {{ ma_desc[:140] }}{{ '...' if ma_desc | length > 140 else '' }}{% endif %}
+          {% elif has_meteoalarm_entity %}✅ Meteoalarm: No active weather warnings.
+          {% endif %}🌡️ {{ translated_cond }} | Now: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Feels like: {{ apparent_temp }}{{ unit }}){% endif %} | Low/High: {{ low_temp }}{{ unit }}/{{ high_temp }}{{ unit }}
+          💧 Humidity: {{ humidity }}%{% if uv_val is not none %} | ☀️ UV Index: {{ uv_val }} ({{ uv_level }}){% endif %}
+          {{ precip_summary }}
+          💨 Wind:
+          • Now: {{ cur_wind_spd if cur_wind_spd is not none else 'N/A' }} {{ wind_unit }} ({{ cur_dir }})
+          • Min / Max today: {{ w_data.min_s if w_data.min_s is not none else 'N/A' }} ({{ min_dir }}) / {{ w_data.max_s if w_data.max_s is not none else 'N/A' }} {{ wind_unit }} ({{ max_dir }})
+        {% endif %}
+
+  # 1. Notificación persistente en Home Assistant
+  - if:
+      - condition: template
+        value_template: "{{ enable_persistent }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: "{{ 'meteoalarm_urgent_alert' if is_urgent_ma_trigger else 'daily_weather_report' }}"
+          title: "{{ notif_title }}"
+          message: "{{ persistent_msg }}"
+
+  # 2. Notificación push a cada dispositivo móvil seleccionado
+  - repeat:
+      for_each: "{{ notify_devices }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          data:
+            title: "{{ notif_title }}"
+            message: "{{ mobile_msg }}"
+            data:
+              tag: "{{ 'meteoalarm_urgent_alert' if is_urgent_ma_trigger else 'daily_weather_report' }}"
+              group: weather
+              channel: "{{ 'Weather Alerts' if is_exceptional else 'Weather Report' }}"
+              importance: "{{ 'high' if is_exceptional else 'default' }}"
+              ttl: 0
+              priority: "{{ 'high' if is_exceptional else 'normal' }}"
+              clickAction: "{{ dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0') }}"
+              url: "{{ dashboard_path if dashboard_path != '' else (external_url if external_url != '' else '/lovelace/0') }}"
+              actions: >-
+                {% set act = [] %}
+                {% if external_url != '' %}
+                  {% set label_ext = 'Ver AEMET' if lang == 'es' else ('Ikusi iragarpena' if lang == 'eu' else 'View Forecast') %}
+                  {% set act = act + [{'action': 'URI', 'title': label_ext, 'uri': external_url}] %}
+                {% endif %}
+                {{ act }}
+
+  # 3. Servicio de notificación adicional opcional (ej. notify.familia o Telegram)
+  - if:
+      - condition: template
+        value_template: "{{ custom_notify_service != '' }}"
+    then:
+      - action: "{{ custom_notify_service }}"
+        data:
+          title: "{{ notif_title }}"
+          message: "{{ mobile_msg }}"
+
+mode: queued
+max: 3
