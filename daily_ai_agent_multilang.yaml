@@ -1,14 +1,14 @@
 blueprint:
   name: Agente IA Resumen Diario / Agenda & Tiempo (ES / EN-GB / EU)
   description: >-
-    **Version:** 2.0.0 (2026-12-10)
+    **Version:** 2.0.1 (2026-12-10)
     Tu asistente diario impulsado por IA en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Combina el pronóstico meteorológico completo (AEMET o cualquier entidad weather), tus eventos de calendario
     y alertas de Meteoalarm, generando un resumen natural y motivador mediante tu Conversation Agent.
     Incluye selección visual de dispositivos móviles, iconos/imágenes personalizadas, notificación persistente
     y control de versiones compatible con Blueprints Store.
   domain: automation
-  source_url: https://raw.githubusercontent.com/TU_USUARIO/TU_REPOSITORIO/main/daily_ai_agent_multilang.yaml
+  source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_multilang.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
   homeassistant:
     min_version: "2024.12.0"
@@ -176,7 +176,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "2.0.0"
+  blueprint_version: "2.0.1"
   lang: !input language
   conversation_agent: !input conversation_agent
   custom_prompt: !input custom_prompt
@@ -212,7 +212,7 @@ action:
         target:
           entity_id: !input helper_trigger
 
-  # 1. Obtener pronóstico diario (mucho más fiable que el horario para temperaturas mín/máx y resumen del día)
+  # 1. Obtener pronóstico diario
   - action: weather.get_forecasts
     target:
       entity_id: "{{ weather_entity }}"
@@ -272,7 +272,7 @@ action:
           Sin alertas meteorológicas activas.
         {% endif %}
 
-      # Formateo limpio de eventos de calendario para evitar enviar JSON crudo gigante a la IA
+      # Formateo limpio de eventos de calendario
       formatted_events: >-
         {% set ns = namespace(items=[]) %}
         {% if calendar_response is defined and calendar_response is mapping %}
@@ -287,8 +287,7 @@ action:
             {% endif %}
           {% endfor %}
         {% endif %}
-        {{ ns.items | join('
-') if ns.items | length > 0 else 'NONE' }}
+        {{ ns.items | join(' | ') if ns.items | length > 0 else 'NONE' }}
 
       # Prompt multilingüe por defecto
       default_prompt: >-
