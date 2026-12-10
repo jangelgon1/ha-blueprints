@@ -34,7 +34,8 @@ blueprint:
           description: Entidad meteorológica principal (ej. weather.aemet).
           selector:
             entity:
-              domain: weather
+              filter:
+                - domain: weather
         custom_location_name:
           name: Nombre personalizado de ubicación (Opcional)
           description: Sustituye el nombre de la entidad por tu municipio (ej. "Moreaga").
@@ -60,7 +61,12 @@ blueprint:
           default: []
           selector:
             entity:
-              domain: sensor
+              filter:
+                - integration: aemet
+                  domain: sensor
+                  device_class: temperature
+                - domain: sensor
+                  device_class: temperature
         uv_index_sensor:
           name: Sensor de Índice UV de AEMET (Opcional)
           description: >-
@@ -69,7 +75,11 @@ blueprint:
           default: []
           selector:
             entity:
-              domain: sensor
+              filter:
+                - integration: aemet
+                  domain: sensor
+                - domain: sensor
+                  device_class: irradiance
         wind_max_sensor:
           name: Sensor de racha/velocidad máxima de viento de AEMET (Opcional)
           description: >-
@@ -77,14 +87,23 @@ blueprint:
           default: []
           selector:
             entity:
-              domain: sensor
+              filter:
+                - integration: aemet
+                  domain: sensor
+                  device_class: wind_speed
+                - domain: sensor
+                  device_class: wind_speed
         meteoalarm_entity:
           name: Entidad de Meteoalarm (Opcional)
           description: Sensor binario de la integración Meteoalarm (ej. binary_sensor.meteoalarm).
           default: []
           selector:
             entity:
-              domain: binary_sensor
+              filter:
+                - integration: meteoalarm
+                  domain: binary_sensor
+                - domain: binary_sensor
+                  device_class: safety
 
     notification_section:
       name: Destinos de Notificación
@@ -102,7 +121,8 @@ blueprint:
           default: []
           selector:
             device:
-              integration: mobile_app
+              filter:
+                - integration: mobile_app
               multiple: true
         custom_notify_service:
           name: Servicio de notificación adicional (Opcional)
@@ -142,7 +162,8 @@ blueprint:
           default: []
           selector:
             entity:
-              domain: input_boolean
+              filter:
+                - domain: input_boolean
 
     link_section:
       name: Enlaces y Acciones
@@ -160,6 +181,22 @@ blueprint:
           default: ""
           selector:
             text: {}
+
+variables:
+  lang: !input language
+  weather_entity: !input weather_entity
+  custom_location_name: !input custom_location_name
+  apparent_temp_sensor: !input apparent_temp_sensor
+  uv_index_sensor: !input uv_index_sensor
+  wind_max_sensor: !input wind_max_sensor
+  meteoalarm_entity: !input meteoalarm_entity
+  auto_trigger_meteoalarm: !input auto_trigger_meteoalarm
+  enable_persistent: !input enable_persistent
+  notify_devices: !input notify_devices
+  custom_notify_service: !input custom_notify_service
+  dashboard_path: !input dashboard_path
+  external_url: !input external_url
+  unit: !input temp_unit
 
 trigger:
   - platform: time
@@ -198,9 +235,7 @@ condition:
               - trigger_meteoalarm_update
           - condition: template
             value_template: >-
-              {% set auto_ma = !input auto_trigger_meteoalarm %}
-              {% set ma_ent = !input meteoalarm_entity %}
-              {{ auto_ma and ma_ent is string and ma_ent != '' and is_state(ma_ent, 'on') }}
+              {{ auto_trigger_meteoalarm and meteoalarm_entity is string and meteoalarm_entity != '' and is_state(meteoalarm_entity, 'on') }}
 
 action:
   - if:
@@ -212,19 +247,6 @@ action:
           entity_id: !input helper_trigger
 
   - variables:
-      lang: !input language
-      weather_entity: !input weather_entity
-      custom_location_name: !input custom_location_name
-      apparent_temp_sensor: !input apparent_temp_sensor
-      uv_index_sensor: !input uv_index_sensor
-      wind_max_sensor: !input wind_max_sensor
-      meteoalarm_entity: !input meteoalarm_entity
-      enable_persistent: !input enable_persistent
-      notify_devices: !input notify_devices
-      custom_notify_service: !input custom_notify_service
-      dashboard_path: !input dashboard_path
-      external_url: !input external_url
-      unit: !input temp_unit
       is_urgent_ma_trigger: "{{ trigger.id in ['trigger_meteoalarm_on', 'trigger_meteoalarm_update'] }}"
 
   # Obtener pronóstico diario de AEMET
