@@ -1,12 +1,17 @@
 blueprint:
   name: Informe Meteorológico Diario AEMET / Multilingüe (ES / EN-GB / EU)
   description: >-
+    **Version:** 1.8.0 (2026-12-10)
     Genera notificaciones meteorológicas detalladas en Español (ES), Inglés Británico (EN-GB) o Euskera (EU),
     optimizado para la integración oficial de AEMET y compatible con cualquier entidad weather.
     Envía un parte meteorológico limpio (temperaturas, sensación térmica, índice UV, humedad y viento)
     y, únicamente cuando se espera lluvia/nieve o hay una alerta activa de Meteoalarm, envía un segundo
     mensaje independiente con los avisos para evitar que Android/iOS recorten el texto.
   domain: automation
+  source_url: https://raw.githubusercontent.com/TU_USUARIO/TU_REPOSITORIO/main/weather_report_aemet_multilang.yaml
+  author: Personalizado para AEMET / Home Assistant
+  homeassistant:
+    min_version: "2024.12.0"
   input:
     language_section:
       name: Idioma / Language / Hizkuntza
@@ -184,6 +189,7 @@ blueprint:
             text: {}
 
 variables:
+  blueprint_version: "1.8.0"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -554,7 +560,7 @@ action:
           {% else %}🌧️ Precipitation Notice - {{ region_name }}{% endif %}
         {% endif %}
 
-      # --- MENSAJE 1 (MÓVIL): SOLO DATOS METEOROLÓGICOS (COMPACTO, < 11 LÍNEAS) ---
+      # --- MENSAJE 1 (MÓVIL): SOLO DATOS METEOROLÓGICOS (COMPACTO, SIN ALERTAS NI SEPARADOR) ---
       mobile_weather_msg: >-
         {% if lang == 'es' %}
           🌡️ {{ translated_cond }} | Ahora: {{ current_temp }}{{ unit }}{% if apparent_temp is not none %} (Sensación: {{ apparent_temp }}{{ unit }}){% endif %}
@@ -620,7 +626,7 @@ action:
           {% if dashboard_path != "" or external_url != "" %}<br><br><b>🔗 Más detalles:</b>{% endif %}
           {% if dashboard_path != "" %}<br> • Abrir [Panel de Home Assistant]({{ dashboard_path }}){% endif %}
           {% if external_url != "" %}<br> • Ver [Pronóstico AEMET]({{ external_url }}){% endif %}
-          <br><br><sub>🕒 Actualizado: {{ report_timestamp }}</sub>
+          <br><br><sub>🕒 Actualizado: {{ report_timestamp }} | v{{ blueprint_version }}</sub>
 
         {% elif lang == 'eu' %}
           ### 📍 Kokapena: <b>{{ region_name }}</b><br><br>
@@ -644,7 +650,7 @@ action:
           {% if dashboard_path != "" or external_url != "" %}<br><br><b>🔗 Xehetasun gehiago:</b>{% endif %}
           {% if dashboard_path != "" %}<br> • Ireki [Home Assistant Panela]({{ dashboard_path }}){% endif %}
           {% if external_url != "" %}<br> • Ikusi [Kanpoko iragarpena]({{ external_url }}){% endif %}
-          <br><br><sub>🕒 Eguneratua: {{ report_timestamp }}</sub>
+          <br><br><sub>🕒 Eguneratua: {{ report_timestamp }} | v{{ blueprint_version }}</sub>
 
         {% else %}
           ### 📍 Location: <b>{{ region_name }}</b><br><br>
@@ -668,7 +674,7 @@ action:
           {% if dashboard_path != "" or external_url != "" %}<br><br><b>🔗 More Details:</b>{% endif %}
           {% if dashboard_path != "" %}<br> • Open [Home Assistant Dashboard]({{ dashboard_path }}){% endif %}
           {% if external_url != "" %}<br> • View [External Forecast]({{ external_url }}){% endif %}
-          <br><br><sub>🕒 Updated: {{ report_timestamp }}</sub>
+          <br><br><sub>🕒 Updated: {{ report_timestamp }} | v{{ blueprint_version }}</sub>
         {% endif %}
 
   # 1. Notificación persistente en Home Assistant
@@ -696,7 +702,7 @@ action:
                 message: "{{ mobile_weather_msg }}"
                 data:
                   tag: "daily_weather_report"
-                  group: weather
+                  group: weather_daily
                   channel: "Weather Report"
                   importance: "default"
                   ttl: 0
@@ -725,7 +731,7 @@ action:
                 message: "{{ mobile_alert_msg }}"
                 data:
                   tag: "weather_alerts_notice"
-                  group: weather
+                  group: weather_alerts
                   channel: "{{ 'Weather Alerts' if is_exceptional else 'Weather Report' }}"
                   importance: "{{ 'high' if is_exceptional else 'default' }}"
                   ttl: 0
