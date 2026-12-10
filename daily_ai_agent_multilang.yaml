@@ -1,0 +1,405 @@
+blueprint:
+  name: Agente IA Resumen Diario / Agenda & Tiempo (ES / EN-GB / EU)
+  description: >-
+    **Version:** 2.0.0 (2026-12-10)
+    Tu asistente diario impulsado por IA en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
+    Combina el pronóstico meteorológico completo (AEMET o cualquier entidad weather), tus eventos de calendario
+    y alertas de Meteoalarm, generando un resumen natural y motivador mediante tu Conversation Agent.
+    Incluye selección visual de dispositivos móviles, iconos/imágenes personalizadas, notificación persistente
+    y control de versiones compatible con Blueprints Store.
+  domain: automation
+  source_url: https://raw.githubusercontent.com/TU_USUARIO/TU_REPOSITORIO/main/daily_ai_agent_multilang.yaml
+  author: Personalizado para Home Assistant (ES / EN-GB / EU)
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
+      input:
+        language:
+          name: Idioma del resumen
+          description: Selecciona el idioma en el que responderá el Agente de IA y los títulos.
+          default: "es"
+          selector:
+            select:
+              options:
+                - label: Español (España)
+                  value: "es"
+                - label: English (UK)
+                  value: "en"
+                - label: Euskara
+                  value: "eu"
+
+    ai_section:
+      name: Agente de Inteligencia Artificial
+      icon: mdi:robot-excited-outline
+      input:
+        conversation_agent:
+          name: Agente de Conversación (IA)
+          description: 🤖 Modelo de IA que redactará el resumen personalizado (OpenAI, Google Gemini, Ollama, etc.).
+          selector:
+            conversation_agent: {}
+        custom_prompt:
+          name: Instrucciones personalizadas para la IA (Opcional)
+          description: >-
+            ✍️ Si lo dejas vacío, usará un prompt optimizado automáticamente en el idioma elegido.
+            Si escribes aquí, sustituirá al prompt por defecto.
+          default: ""
+          selector:
+            text:
+              multiline: true
+              type: text
+
+    context_section:
+      name: Tiempo, Calendario y Ubicación
+      icon: mdi:calendar-clock
+      input:
+        weather_entity:
+          name: Entidad del Tiempo (AEMET / Weather)
+          description: 🌦️ Entidad meteorológica para el pronóstico del día.
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: weather
+        meteoalarm_entity:
+          name: Entidad de Meteoalarm (Opcional)
+          description: 🚨 Sensor binario de Meteoalarm para que la IA avise si hay alertas activas.
+          default: []
+          selector:
+            entity:
+              filter:
+                - integration: meteoalarm
+                  domain: binary_sensor
+                - domain: binary_sensor
+                  device_class: safety
+        calendar_entities:
+          name: Calendarios (Opcional)
+          description: 📅 Calendarios de los que extraer citas, reuniones o cumpleaños.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: calendar
+        calendar_duration:
+          name: Rango de búsqueda del calendario
+          description: ⏰ Cuántas horas hacia adelante revisar eventos.
+          default:
+            hours: 24
+          selector:
+            duration: {}
+        zone_entity:
+          name: Zona de ubicación (Opcional)
+          description: 🌄 Zona para contextualizar la localidad en el resumen.
+          default: zone.home
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: zone
+        custom_location_name:
+          name: Nombre personalizado de ubicación (Opcional)
+          description: Sobrescribe el nombre de la zona (ej. "Moreaga").
+          default: ""
+          selector:
+            text: {}
+
+    notification_section:
+      name: Destinos y Apariencia de Notificación
+      icon: mdi:cellphone-message
+      input:
+        enable_persistent:
+          name: Crear notificación persistente en Home Assistant
+          description: Muestra el resumen en el panel lateral de Home Assistant.
+          default: true
+          selector:
+            boolean: {}
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: 📱 Selecciona uno o varios teléfonos/tablets con la app oficial instalada.
+          default: []
+          selector:
+            device:
+              filter:
+                - integration: mobile_app
+              multiple: true
+        custom_notify_service:
+          name: Servicio de notificación adicional (Opcional)
+          description: Servicio extra opcional (ej. notify.familia o Telegram). Deja vacío si no lo usas.
+          default: ""
+          selector:
+            text: {}
+        notification_icon:
+          name: Icono de barra de estado en Android (Opcional)
+          description: Icono Material Design superior (ej. mdi:robot-happy-outline).
+          default: "mdi:robot-happy-outline"
+          selector:
+            icon: {}
+        notification_icon_url:
+          name: URL o ruta de Icono lateral / Avatar (Opcional)
+          description: Imagen cuadrada pequeña a la derecha (ej. /local/agente.png).
+          default: ""
+          selector:
+            text: {}
+        notification_image_url:
+          name: URL o ruta de Imagen grande adjunta (Opcional)
+          description: Imagen adjunta al desplegar la notificación (ej. /local/banner_dia.png).
+          default: ""
+          selector:
+            text: {}
+
+    trigger_section:
+      name: Disparadores y Enlaces
+      icon: mdi:clock-outline
+      input:
+        notify_time:
+          name: Hora programada diaria
+          description: Hora a la que se ejecutará el resumen diario.
+          default: "07:30:00"
+          selector:
+            time: {}
+        helper_trigger:
+          name: Ayudante Input Boolean (Opcional)
+          description: Interruptor virtual para probar o lanzar el agente manualmente.
+          default: []
+          selector:
+            entity:
+              filter:
+                - domain: input_boolean
+        dashboard_path:
+          name: Ruta del panel de Home Assistant (Opcional)
+          description: Vista que se abrirá al pulsar la notificación (ej. /lovelace/0).
+          default: "/lovelace/0"
+          selector:
+            text: {}
+
+variables:
+  blueprint_version: "2.0.0"
+  lang: !input language
+  conversation_agent: !input conversation_agent
+  custom_prompt: !input custom_prompt
+  weather_entity: !input weather_entity
+  meteoalarm_entity: !input meteoalarm_entity
+  calendar_entities: !input calendar_entities
+  calendar_duration: !input calendar_duration
+  zone_entity: !input zone_entity
+  custom_location_name: !input custom_location_name
+  enable_persistent: !input enable_persistent
+  notify_devices: !input notify_devices
+  custom_notify_service: !input custom_notify_service
+  notification_icon: !input notification_icon
+  notification_icon_url: !input notification_icon_url
+  notification_image_url: !input notification_image_url
+  dashboard_path: !input dashboard_path
+
+trigger:
+  - platform: time
+    at: !input notify_time
+    id: trigger_time
+  - platform: state
+    entity_id: !input helper_trigger
+    to: "on"
+    id: trigger_helper
+
+action:
+  - if:
+      - condition: trigger
+        id: trigger_helper
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input helper_trigger
+
+  # 1. Obtener pronóstico diario (mucho más fiable que el horario para temperaturas mín/máx y resumen del día)
+  - action: weather.get_forecasts
+    target:
+      entity_id: "{{ weather_entity }}"
+    data:
+      type: daily
+    response_variable: daily_forecast
+    continue_on_error: true
+
+  # 2. Obtener eventos de calendario solo si se han seleccionado calendarios
+  - if:
+      - condition: template
+        value_template: "{{ calendar_entities | length > 0 }}"
+    then:
+      - action: calendar.get_events
+        target:
+          entity_id: "{{ calendar_entities }}"
+        data:
+          duration: "{{ calendar_duration }}"
+        response_variable: calendar_response
+        continue_on_error: true
+
+  - variables:
+      region_name: >-
+        {% if custom_location_name != '' %}
+          {{ custom_location_name }}
+        {% elif zone_entity is string and zone_entity != '' and state_attr(zone_entity, 'friendly_name') is not none %}
+          {{ state_attr(zone_entity, 'friendly_name') }}
+        {% else %}
+          {{ state_attr(weather_entity, 'friendly_name') | default('Local', true) }}
+        {% endif %}
+
+      temp_unit: "{{ state_attr(weather_entity, 'temperature_unit') | default('°C', true) }}"
+      wind_unit: "{{ state_attr(weather_entity, 'wind_speed_unit') | default('km/h', true) }}"
+      cur_cond: "{{ states(weather_entity) }}"
+      cur_temp: "{{ state_attr(weather_entity, 'temperature') | default('N/D', true) }}"
+      cur_humidity: "{{ state_attr(weather_entity, 'humidity') | default('N/D', true) }}"
+      cur_wind: "{{ state_attr(weather_entity, 'wind_speed') | default('N/D', true) }}"
+
+      today_f: >-
+        {{ daily_forecast[weather_entity].forecast[0] if
+        (daily_forecast is defined and weather_entity in daily_forecast and daily_forecast[weather_entity].forecast | length > 0) else {} }}
+
+      high_temp: "{{ today_f.get('temperature', 'N/D') }}"
+      low_temp: "{{ today_f.get('templow', 'N/D') }}"
+      precip_prob: "{{ today_f.get('precipitation_probability', 'N/D') }}"
+      precip_mm: "{{ today_f.get('precipitation', 0) }}"
+
+      # Meteoalarm
+      has_ma: "{{ meteoalarm_entity is string and meteoalarm_entity != '' }}"
+      ma_active: "{{ has_ma and is_state(meteoalarm_entity, 'on') }}"
+      ma_info: >-
+        {% if ma_active %}
+          ALERTA METEOALARM ACTIVA: Severidad {{ state_attr(meteoalarm_entity, 'severity') | default('', true) }} -
+          {{ state_attr(meteoalarm_entity, 'headline') | default(state_attr(meteoalarm_entity, 'event'), true) }}
+          ({{ state_attr(meteoalarm_entity, 'description') | default('', true) }})
+        {% else %}
+          Sin alertas meteorológicas activas.
+        {% endif %}
+
+      # Formateo limpio de eventos de calendario para evitar enviar JSON crudo gigante a la IA
+      formatted_events: >-
+        {% set ns = namespace(items=[]) %}
+        {% if calendar_response is defined and calendar_response is mapping %}
+          {% for cal_id, cal_data in calendar_response.items() %}
+            {% if cal_data.events is defined %}
+              {% for ev in cal_data.events %}
+                {% set start_str = ev.start if ev.start is string else '' %}
+                {% set summary_str = ev.summary | default('Evento sin título', true) %}
+                {% set desc_str = (' - ' ~ ev.description[:100]) if (ev.description is defined and ev.description) else '' %}
+                {% set ns.items = ns.items + [start_str ~ ': ' ~ summary_str ~ desc_str] %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.items | join('
+') if ns.items | length > 0 else 'NONE' }}
+
+      # Prompt multilingüe por defecto
+      default_prompt: >-
+        {% if lang == 'es' %}
+          Redacta un resumen matinal cercano, útil y motivador en ESPAÑOL (España) para una notificación de smartphone.
+          - Usa un tono cálido, natural y positivo, sin jerga técnica ni nombres de entidades.
+          - Resume brevemente el tiempo previsto hoy en {{ region_name }} y recomienda cómo vestirse adecuadamente. Si hay alerta de Meteoalarm activa, destácala con claridad.
+          - Menciona los eventos o citas del calendario ordenados cronológicamente con su hora, SOLO si existen (si pone NONE, no menciones la ausencia de eventos).
+          - Destaca ocasiones especiales como cumpleaños o aniversarios si aparecen en el calendario.
+          - Usa párrafos breves y emojis adecuados para facilitar la lectura rápida en el móvil.
+        {% elif lang == 'eu' %}
+          Idatzi eguneroko laburpen hurbil, lagungarri eta motibatzailea EUSKARAZ mugikorreko jakinarazpen baterako.
+          - Erabili tonu beroa, naturala eta positiboa, xehetasun teknikorik gabe.
+          - Laburbildu gaurko eguraldia {{ region_name }} inguruan eta gomendatu nola jantzi. Meteoalarm alerta aktiborik badago, nabarmendu argi eta garbi.
+          - Aipatu egutegiko hitzorduak kronologikoki orduarekin, BALDIN BADAUDEN BAKARRIK (NONE jartzen badu, ez aipatu hitzordurik ez dagoela).
+          - Nabarmendu urtebetetzeak edo urteurrenak egutegian agertzen badira.
+          - Erabili paragrafo laburrak eta emoji egokiak mugikorrean erraz irakurtzeko.
+        {% else %}
+          Generate a friendly, warm, and motivating morning briefing in BRITISH ENGLISH (EN-GB) for a smartphone notification.
+          - Keep the tone positive and natural, avoiding technical jargon or entity names.
+          - Briefly summarise today's weather in {{ region_name }} and recommend appropriate clothing. If a Meteoalarm warning is active, highlight it clearly.
+          - List upcoming calendar events chronologically with their time ONLY if there are any (if it says NONE, do not mention the absence of appointments).
+          - Highlight special occasions such as birthdays or anniversaries if present.
+          - Use short paragraphs and well-placed emojis for easy mobile reading.
+        {% endif %}
+
+      active_prompt: "{{ custom_prompt if custom_prompt != '' else default_prompt }}"
+
+      agent_input_text: >-
+        Date & Time: {{ now().strftime('%Y-%m-%d %H:%M') }} (Weekday index: {{ now().weekday() }})
+        Location: {{ region_name }}
+        Weather Summary:
+        - Current condition: {{ cur_cond }}
+        - Current temperature: {{ cur_temp }}{{ temp_unit }}
+        - Today Low / High: {{ low_temp }}{{ temp_unit }} / {{ high_temp }}{{ temp_unit }}
+        - Humidity: {{ cur_humidity }}%
+        - Wind speed: {{ cur_wind }} {{ wind_unit }}
+        - Precipitation probability: {{ precip_prob }}% ({{ precip_mm }} mm)
+        - Weather Alerts: {{ ma_info }}
+        Upcoming Calendar Events:
+        {{ formatted_events }}
+
+        Instructions:
+        {{ active_prompt }}
+
+      notification_title: >-
+        {% if lang == 'es' %}✨ Resumen del Día - {{ region_name }}
+        {% elif lang == 'eu' %}✨ Eguneko Laburpena - {{ region_name }}
+        {% else %}✨ Daily Briefing - {{ region_name }}{% endif %}
+
+  # 3. Llamar al Agente de Conversación
+  - action: conversation.process
+    data:
+      agent_id: "{{ conversation_agent }}"
+      text: "{{ agent_input_text }}"
+    response_variable: agent_response
+
+  - variables:
+      ai_message: >-
+        {{ agent_response.response.speech.plain.speech | default('Error al generar el resumen con el agente IA.', true) }}
+
+  # 4. Notificación persistente opcional en Home Assistant
+  - if:
+      - condition: template
+        value_template: "{{ enable_persistent }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: "daily_ai_agent_briefing"
+          title: "{{ notification_title }}"
+          message: "{{ ai_message }}<br><br><sub>🕒 {{ now().strftime('%Y-%m-%d %H:%M') }} | v{{ blueprint_version }}</sub>"
+
+  # 5. Enviar notificación a dispositivos móviles seleccionados
+  - repeat:
+      for_each: "{{ notify_devices }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          data:
+            title: "{{ notification_title }}"
+            message: "{{ ai_message }}"
+            data: >-
+              {% set base = {
+                'tag': 'daily_ai_agent_briefing',
+                'group': 'daily_ai_briefing',
+                'channel': 'Daily AI Briefing',
+                'importance': 'high' if ma_active else 'default',
+                'ttl': 0,
+                'priority': 'high' if ma_active else 'normal',
+                'clickAction': dashboard_path if dashboard_path != '' else '/lovelace/0',
+                'url': dashboard_path if dashboard_path != '' else '/lovelace/0'
+              } %}
+              {% if notification_icon != '' %}
+                {% set base = dict(base, notification_icon=notification_icon) %}
+              {% endif %}
+              {% if notification_icon_url != '' %}
+                {% set base = dict(base, icon_url=notification_icon_url) %}
+              {% endif %}
+              {% if notification_image_url != '' %}
+                {% set base = dict(base, image=notification_image_url) %}
+              {% endif %}
+              {{ base }}
+
+  # 6. Servicio de notificación adicional opcional
+  - if:
+      - condition: template
+        value_template: "{{ custom_notify_service != '' }}"
+    then:
+      - action: "{{ custom_notify_service }}"
+        data:
+          title: "{{ notification_title }}"
+          message: "{{ ai_message }}"
+
+mode: queued
+max: 3
