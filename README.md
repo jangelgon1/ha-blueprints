@@ -1,81 +1,41 @@
-# 🌦️ Informe Meteorológico Diario AEMET / Multilingüe para Home Assistant
+# 🏠 Home Assistant Blueprints — AEMET & Agente IA Multilingüe (`ES` / `EN-GB` / `EU`)
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-blue.svg?logo=home-assistant)](https://www.home-assistant.io/)
-[![Version](https://img.shields.io/badge/Version-1.9.0-green.svg)](#)
 [![Languages](https://img.shields.io/badge/Languages-ES%20%7C%20EN--GB%20%7C%20EU-orange.svg)](#)
+[![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-brightgreen.svg)](#)
 
-Blueprint avanzado para **Home Assistant** diseñado para enviar partes meteorológicos diarios completos, limpios y multilingües (**Español**, **Inglés Británico** y **Euskera**), optimizado especialmente para la integración oficial de **AEMET** y **Meteoalarm**, pero compatible con cualquier entidad `weather`.
-
----
-
-## ✨ Características Principales
-
-* **🌐 Multilingüe nativo:** Redacta el informe, los puntos cardinales, los niveles de índice UV y el estado del cielo en **Español (`es`)**, **English UK (`en`)** o **Euskara (`eu`)**.
-* **📱 Notificaciones inteligentes en 2 mensajes (Anti-recorte):**
-  * **Mensaje 1 (Siempre):** Parte meteorológico compacto de 7 líneas con estado del cielo, temperatura actual, sensación térmica, mínima/máxima, humedad, índice UV y viento (actual, mínimo y máximo previsto con dirección cardinal y grados).
-  * **Mensaje 2 (Condicional e independiente):** Solo se envía si se esperan **precipitaciones (lluvia o nieve)** o si hay una **alerta activa en Meteoalarm**, evitando que Android o iOS trunquen el texto.
-* **🚨 Disparador urgente de Meteoalarm:** Opción para recibir un aviso inmediato en cuanto se active o actualice una alerta meteorológica oficial fuera de la hora programada.
-* **🖼️ Iconos e Imágenes personalizadas:** Soporte para icono de barra de estado en Android (`notification_icon`), avatar lateral (`icon_url`) e imagen desplegable (`image`, ideal para radares de lluvia o cámaras meteorológicas).
-* **🔄 Compatible con Blueprints Store / Updater:** Incluye metadatos de versión y `source_url` para detectar y aplicar actualizaciones automáticamente.
+Colección de **Blueprints avanzados para Home Assistant** diseñados para notificaciones diarias inteligentes, limpias y totalmente localizadas en **Español (`es`)**, **Inglés Británico (`en`)** y **Euskera (`eu`)**.
 
 ---
 
-## 📋 Requisitos Previos
+## 📦 Blueprints Incluidos en este Repositorio
 
-1. **Home Assistant `2024.12.0` o superior.**
-2. Una entidad del dominio `weather` (recomendado: integración oficial de **AEMET OpenData**).
-3. *(Opcional)* Integración **Meteoalarm** (`binary_sensor.meteoalarm`) para alertas meteorológicas oficiales.
-4. *(Opcional)* App oficial **Home Assistant Companion** en Android o iOS para recibir notificaciones enriquecidas.
-
----
-
-## 🚀 Instalación
-
-### Opción 1: Importación directa en Home Assistant
-1. Copia la URL `raw` de este archivo YAML:
-   ```text
-   https://raw.githubusercontent.com/TU_USUARIO/TU_REPOSITORIO/main/weather_report_aemet_multilang.yaml
-   ```
-2. En Home Assistant, ve a **Ajustes → Automatizaciones y escenas → Blueprints**.
-3. Pulsa en **Importar Blueprint**, pega la URL y guarda.
-
-### Opción 2: Instalación manual
-1. Descarga `weather_report_aemet_multilang.yaml`.
-2. Cópialo en la carpeta `/config/blueprints/automation/` de tu servidor Home Assistant.
-3. Recarga las automatizaciones en **Herramientas para desarrolladores → YAML → Automatizaciones**.
+| Blueprint | Archivo | Versión | Descripción |
+| :--- | :--- | :---: | :--- |
+| **🌦️ Informe Meteorológico Diario AEMET** | `weather_report_aemet_multilang.yaml` | `1.9.0` | Parte meteorológico diario detallado con división automática en 2 notificaciones cuando hay lluvia, nieve o alertas de Meteoalarm. |
+| **🤖 Agente IA Resumen Diario (Agenda & Tiempo)** | `daily_ai_agent_multilang.yaml` | `2.0.1` | Asistente matinal impulsado por IA (Gemini, OpenAI, Ollama...) que combina previsión del tiempo, recomendaciones de vestimenta, alertas y eventos de calendario. |
 
 ---
 
-## ⚙️ Parámetros de Configuración
+## 1️⃣ Informe Meteorológico Diario AEMET / Multilingüe (`v1.9.0`)
 
-| Sección | Parámetro | Descripción |
-| :--- | :--- | :--- |
-| **Idioma** | `language` | Idioma de la notificación (`es`, `en` o `eu`). |
-| **Meteorología** | `weather_entity` | Entidad principal del tiempo (ej. `weather.aemet`). |
-| | `custom_location_name` | Nombre personalizado de tu municipio o zona. |
-| | `temp_unit` | Unidad de temperatura (`°C` o `°F`). |
-| | `apparent_temp_sensor` | *(Opcional)* Sensor externo de sensación térmica. |
-| | `uv_index_sensor` | *(Opcional)* Sensor externo de Índice UV. |
-| | `wind_max_sensor` | *(Opcional)* Sensor de racha máxima de viento. |
-| | `meteoalarm_entity` | *(Opcional)* Sensor binario de Meteoalarm. |
-| **Notificación** | `enable_persistent` | Crea una notificación persistente en el panel lateral de HA. |
-| | `notify_devices` | Lista de móviles/tablets con la app Companion. |
-| | `custom_notify_service` | *(Opcional)* Servicio extra (ej. `notify.familia` o Telegram). |
-| | `notification_icon` | *(Opcional)* Icono MDI en barra de estado Android (ej. `mdi:weather-partly-cloudy`). |
-| | `notification_icon_url` | *(Opcional)* Imagen cuadrada lateral (`/local/icono.png` o URL HTTPS). |
-| | `notification_image_url` | *(Opcional)* Imagen grande adjunta al desplegar (`/local/radar.gif` o URL HTTPS). |
-| | `alert_image_url` | *(Opcional)* Imagen específica para el segundo mensaje de lluvia/alerta. |
-| **Disparadores** | `notification_time` | Hora programada del parte diario (por defecto `07:30:00`). |
-| | `auto_trigger_meteoalarm` | Envía aviso urgente al activarse Meteoalarm fuera de hora. |
-| | `nfc_tag` / `helper_trigger` | *(Opcional)* Etiqueta NFC o `input_boolean` para lanzamiento manual. |
-| **Enlaces** | `dashboard_path` | Vista de Home Assistant que se abrirá al pulsar la notificación. |
-| | `external_url` | Enlace web externo (ej. ficha municipal de AEMET) con botón de acción. |
+Optimizado especialmente para la integración oficial de **AEMET OpenData** y **Meteoalarm**, pero compatible con cualquier entidad `weather`.
 
----
+### ✨ Características
+* **🌐 Multilingüe nativo (`ES` / `EN-GB` / `EU`):** Traduce estados del cielo, puntos cardinales del viento, niveles de índice UV y avisos.
+* **📱 Sistema inteligente en 2 mensajes (Anti-recorte):**
+  * **Mensaje 1 (Siempre):** Parte meteorológico compacto de 7 líneas con estado actual, temperatura, sensación térmica, mínima/máxima, humedad, índice UV y viento (actual, mínimo y máximo previsto con dirección y grados).
+  * **Mensaje 2 (Condicional e independiente):** Solo se envía si se esperan **lluvias o nieve** o si hay una **alerta activa en Meteoalarm**, evitando que Android o iOS trunquen el mensaje.
+* **🚨 Aviso urgente de Meteoalarm:** Opción para enviar una notificación inmediata en cuanto se active o actualice una alerta oficial fuera de la hora programada.
+* **🖼️ Iconos e Imágenes personalizadas:** Soporte para icono de barra de estado (`notification_icon`), avatar lateral (`icon_url`) e imagen desplegable (`image`, ideal para radares de lluvia o cámaras) tanto en el parte diario como en las alertas.
 
-## 📱 Ejemplo de Notificación en el Móvil
+### 🔗 Importar este Blueprint
+* **URL Raw para Home Assistant:**
+  ```text
+  https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
+  ```
 
-**Mensaje 1 (Parte Diario):**
+### 📱 Ejemplo de Salida
 > **☀️ El Tiempo en Moreaga**
 > ☁️ Estado: Nublado
 > 🌡️ Ahora: 12.5°C (Sensación: 13.0°C)
@@ -85,14 +45,51 @@ Blueprint avanzado para **Home Assistant** diseñado para enviar partes meteorol
 > • Ahora: 11 km/h (NO 315°)
 > • Mín / Máx hoy: 6 (O 270°) / 24 km/h (NO 320°)
 
-**Mensaje 2 (Solo si hay lluvia/nieve o alerta activa):**
-> **🌧️ Aviso de Precipitación - Moreaga**
-> 🌧️ Sí, se espera lluvia (85%).
+---
+
+## 2️⃣ Agente IA Resumen Diario — Agenda & Tiempo (`v2.0.1`)
+
+Asistente personal diario conectado a tu **Conversation Agent** de Home Assistant para empezar el día con un resumen natural, cercano y motivador.
+
+### ✨ Características
+* **🤖 Compatible con cualquier Agente de Conversación:** Funciona con **Google Gemini**, **OpenAI (ChatGPT)**, **Ollama** o cualquier agente configurado en Home Assistant.
+* **🌐 Prompts integrados en 3 idiomas:** Incluye instrucciones optimizadas por defecto en **Español**, **English (UK)** y **Euskara**, además de permitir escribir un *prompt* personalizado.
+* **🌦️ Contexto meteorológico y Meteoalarm:** Recopila estado actual, temperaturas mínima/máxima, humedad, viento, probabilidad de precipitación y alertas activas para recomendar cómo vestirse.
+* **📅 Integración con múltiples calendarios:** Extrae y formatea de manera limpia las citas, reuniones, cumpleaños o aniversarios de las próximas horas (configurable).
+* **📱 Notificaciones enriquecidas:** Selector visual de dispositivos móviles (`mobile_app`), notificación persistente en Home Assistant, interruptor manual (`input_boolean`) e iconos/imágenes personalizadas.
+
+### 🔗 Importar este Blueprint
+* **URL Raw para Home Assistant:**
+  ```text
+  https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_multilang.yaml
+  ```
+
+### 💡 Nota sobre Google Gemini en Europa
+Si utilizas **Google AI Conversation** en España/Europa y recibes el error `429 Too Many Requests (quota_limit_value: 0)` con modelos experimentales o recientes (como `gemini-3.1-flash-lite`), abre la configuración del agente en **Ajustes → Dispositivos y servicios → Google Gemini → ⚙️**, desmarca **Configuración recomendada** y selecciona un modelo con capa gratuita activa en Europa como **`gemini-2.5-flash`** o **`gemini-2.0-flash`**.
+
+---
+
+## 🚀 Instalación General en Home Assistant
+
+### Método 1: Importación directa desde URL
+1. En Home Assistant, ve a **Ajustes → Automatizaciones y escenas → Blueprints**.
+2. Pulsa en **Importar Blueprint** (abajo a la derecha).
+3. Pega la **URL Raw** del blueprint que quieras instalar y haz clic en **Vista previa → Importar**.
+
+### Método 2: Instalación manual
+1. Descarga el archivo `.yaml` deseado desde este repositorio.
+2. Cópialo dentro de la carpeta `/config/blueprints/automation/` de tu Home Assistant.
+3. Recarga las automatizaciones en **Herramientas para desarrolladores → YAML → Automatizaciones**.
 
 ---
 
 ## 📝 Historial de Versiones
 
-* **`1.9.0`**: Soporte para iconos de barra de estado (`notification_icon`), avatar lateral (`icon_url`) e imágenes adjuntas (`image`) tanto para el parte diario como para alertas.
+### `weather_report_aemet_multilang.yaml`
+* **`1.9.0`**: Soporte para iconos de barra de estado (`notification_icon`), avatar lateral (`icon_url`) e imágenes adjuntas (`image`) en parte diario y alertas.
 * **`1.8.1`**: Separación del estado del cielo y la temperatura actual en líneas independientes en el móvil.
-* **`1.8.0`**: División automática en 2 notificaciones independientes cuando hay previsión de precipitación o alerta de Meteoalarm y soporte para control de versiones.
+* **`1.8.0`**: División en 2 notificaciones independientes cuando hay previsión de lluvia/nieve o alerta de Meteoalarm.
+
+### `daily_ai_agent_multilang.yaml`
+* **`2.0.1`**: Corrección de formato en listado de eventos de calendario y configuración de `source_url`.
+* **`2.0.0`**: Soporte multilingüe (`ES`, `EN-GB`, `EU`), integración de pronóstico diario, Meteoalarm, selector visual de dispositivos móviles e iconos/imágenes personalizadas.
