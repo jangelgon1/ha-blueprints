@@ -6,7 +6,7 @@
 ![Android TV](https://img.shields.io/badge/Android%20TV%20%2F%20Fire%20TV-Soportado-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-blueviolet?style=for-the-badge)
 
-Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles (Android / iOS), televisores **Android TV / Fire TV** y panel de escritorio.
+Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles interactivas (Android / iOS), televisores **Android TV / Fire TV** y panel de escritorio.
 
 ---
 
@@ -17,7 +17,7 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 | [☀️ Informe Meteorológico AEMET + Meteoalarm](#1--informe-meteorológico-diario-aemet--meteoalarm-v200) | `v2.0.0` | Parte diario completo (temperatura, sensación térmica, UV, viento, lluvia/nieve), alertas urgentes en tiempo real de Meteoalarm y envío a Android TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fweather_report_aemet_multilang.yaml) |
 | [🚪 Notificación de Puerta / Ventana Abierta](#2--notificación-de-puerta--ventana-abierta-v210) | `v2.1.0` | Aviso multilingüe en móvil y Android TV cuando una puerta, ventana o grupo de sensores queda abierto, con recordatorios y borrado automático al cerrar. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fcontact_sensor_left_open_multilang.yaml) |
 | [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v210) | `v2.1.0` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
-| [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v110) | `v1.1.0` | Chequeo antes de acostarse: accesos abiertos, alarma, luces/electrodomésticos activos, consumo eléctrico del día y previsión de mañana en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
+| [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v120) | `v1.2.0` | Chequeo antes de acostarse con botones interactivos (apagar luces / armar alarma), consumo eléctrico del día y previsión de mañana en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
 
 ---
 
@@ -110,16 +110,20 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_m
 
 ---
 
-### 4. 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (`v1.1.0`)
+### 4. 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (`v1.2.0`)
 **Archivo:** `nightly_security_energy_summary.yaml`
 
 [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml)
 
-Envía un parte nocturno completo antes de acostarse en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)** para comprobar la seguridad de la vivienda, el gasto eléctrico del día y el tiempo de mañana en tu móvil y televisor.
+Envía un parte nocturno completo antes de acostarse en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)** para comprobar la seguridad de la vivienda, el gasto eléctrico del día y el tiempo de mañana, permitiendo actuar directamente desde el teléfono.
 
 #### ✨ Características principales
-* **Revisión de seguridad y accesos:** Comprueba puertas, ventanas o cerraduras (`binary_sensor` / `lock`) y el estado del panel de alarma (`Alarmo` / `alarm_control_panel`). Si detecta algún acceso abierto, alarma desarmada o alerta meteorológica activa, cambia automáticamente el color del aviso a rojo (tanto en móvil como en Android TV), el icono a `mdi:shield-alert` y eleva la prioridad a urgente (`time-sensitive` / `high`).
-* **Control de luces, enchufes y electrodomésticos:** Lista luces o interruptores que quedaron encendidos y detecta electrodomésticos en marcha (lavadora, lavavajillas, secadora, horno) mediante sensores de potencia (`W`) con umbral configurable o sensores binarios.
+* **Botones interactivos inteligentes en móvil (Android / iOS):**
+  * **💡 Apagar luces (`Apagar luces` / `Turn off lights` / `Argiak itzali`):** Aparece automáticamente si quedó alguna luz o enchufe vigilado encendido y los apaga con un toque.
+  * **🛡️ Armar alarma (`Armar alarma` / `Arm alarm` / `Alarma armatu`):** Aparece si el panel de alarma está desarmado y la arma en el modo elegido (`noche`, `casa` o `ausente`, con soporte opcional de PIN).
+  * **🌙 Buenas noches (`Buenas noches` / `Goodnight all` / `Gabon dena egin`):** Si hay luces encendidas y la alarma está desarmada, ejecuta ambas acciones a la vez y confirma en el teléfono.
+* **Revisión de seguridad y accesos:** Comprueba puertas, ventanas o cerraduras (`binary_sensor` / `lock`) y el estado del panel de alarma (`Alarmo` / `alarm_control_panel`). Si detecta algún acceso abierto, alarma desarmada o alerta meteorológica activa, cambia automáticamente el color del aviso a rojo (en móvil y Android TV), el icono a `mdi:shield-alert` y eleva la prioridad a urgente.
+* **Control de luces, enchufes y electrodomésticos:** Lista luces o interruptores encendidos y detecta electrodomésticos en marcha (lavadora, lavavajillas, secadora, horno) mediante sensores de potencia (`W`) con umbral configurable o sensores binarios.
 * **Balance eléctrico del día:** Muestra la energía consumida (`kWh`) y el coste acumulado del día (`€`, compatible con PVPC / e-data), además de adelantar opcionalmente el precio mínimo eléctrico para mañana.
 * **Adelanto meteorológico para mañana:** Resume estado del cielo, temperaturas mínima/máxima y probabilidad de precipitación para el día siguiente junto con avisos activos de **Meteoalarm**.
 * **Envío multicanal limpio:** Compatible con notificaciones enriquecidas en móvil (Android / iOS), televisores **Android TV / Fire TV** y notificación persistente en el panel web/escritorio de Home Assistant.
@@ -136,13 +140,13 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security
 
 ## ⚙️ Requisitos generales
 * **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts` y `calendar.get_events`).
-* **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, acciones y borrado automático.
+* **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, botones interactivos y borrado automático.
 * **Notifications for Android TV / Fire TV (`nfandroidtv`)** *(opcional)* para visualizar los avisos directamente en el televisor.
 
 ---
 
 ## 📝 Historial de versiones
+* **`nightly_security_energy_summary.yaml` `v1.2.0` (2026-12-13):** Añadidos botones interactivos dinámicos en móvil (*Apagar luces*, *Armar alarma* y *Buenas noches*) con confirmación automática al pulsarlos.
 * **`weather_report_aemet_multilang.yaml` `v2.0.0` (2026-12-13):** Añadido soporte nativo para televisores Android TV / Fire TV (`nfandroidtv`) con opción de envío exclusivo para alertas urgentes de Meteoalarm y color dinámico según el riesgo.
 * **`contact_sensor_left_open_multilang.yaml` `v2.1.0` (2026-12-13):** Añadido soporte nativo para televisores Android TV / Fire TV con control de duración, posición en pantalla, tamaño de letra, color y transparencia.
 * **`daily_ai_agent_multilang.yaml` `v2.1.0` (2026-12-13):** Añadido soporte nativo para televisores Android TV / Fire TV con cambio automático a rojo ante alertas de Meteoalarm y manejo seguro de saltos de línea.
-* **`nightly_security_energy_summary.yaml` `v1.1.0` (2026-12-13):** Añadido soporte nativo para televisores Android TV / Fire TV con cambio automático a rojo si hay incidencias de seguridad o alertas meteorológicas.
