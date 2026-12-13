@@ -1,10 +1,11 @@
 blueprint:
   name: 🚪 Notificación de Puerta / Ventana Abierta (ES / EN-GB / EU)
   description: >-
-    **Version:** 2.1.0 (2026-12-13)
+    **Version:** 2.2.0 (2026-12-13)
     Notifica en Español (ES), Inglés Británico (EN-GB) o Euskera (EU) cuando una puerta, ventana,
     frigorífico o grupo de sensores permanece abierto durante un tiempo determinado.
-    Incluye selección visual de dispositivos móviles, soporte nativo para televisores Android TV / Fire TV,
+    Incluye selección visual de dispositivos móviles, soporte dual optimizado para televisores Android TV
+    (TvOverlay UI y Notifications for Android TV con saltos de línea reales),
     borrado automático de la notificación al cerrarse, recordatorios periódicos y acciones personalizadas.
     Basado en el blueprint original de Malte.
   domain: automation
@@ -190,15 +191,51 @@ blueprint:
                   value: "critical"
 
     tv_section:
-      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      name: 📺 Televisores Android TV / Fire TV (TvOverlay UI / Notifications)
       icon: mdi:television
       collapsed: true
       input:
-        android_tv_entities:
-          name: Televisores Android TV / Fire TV
+        tv_integration_type:
+          name: Integración de Android TV a utilizar
           description: >
-            Selecciona una o varias entidades de la integración "Notifications for Android TV / Fire TV"
-            (ej. `notify.tv_salon`).
+            Elige entre "TvOverlay UI" (tvoverlay_ui) o "Notifications for Android TV / Fire TV" (nfandroidtv).
+          default: "tvoverlay_ui"
+          selector:
+            select:
+              options:
+                - label: TvOverlay UI (tvoverlay_ui)
+                  value: "tvoverlay_ui"
+                - label: Notifications for Android TV / Fire TV (nfandroidtv)
+                  value: "nfandroidtv"
+        tvoverlay_devices:
+          name: "[TvOverlay UI] Dispositivos Android TV"
+          description: >
+            Selecciona uno o varios televisores configurados en la integración TvOverlay UI.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: tvoverlay_ui
+        tvoverlay_targets:
+          name: "[TvOverlay UI] Identificadores estables (target) (Opcional)"
+          description: >
+            Alternativa recomendada por TvOverlay UI: escribe uno o varios Device Identifiers separados por comas
+            (ej. living_room_tv, bedroom_tv) para que no fallen si reinstalas la integración.
+          default: ""
+          selector:
+            text: {}
+        tvoverlay_icon_url:
+          name: "[TvOverlay UI] URL completa de icono o imagen (Opcional)"
+          description: >
+            URL externa completa (http/https) para mostrar icono en TvOverlay (no admite rutas /local/).
+          default: ""
+          selector:
+            text: {}
+        android_tv_entities:
+          name: "[Notifications for Android TV] Entidades notify"
+          description: >-
+            Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
           default: []
           selector:
             entity:
@@ -206,85 +243,6 @@ blueprint:
               filter:
                 - integration: nfandroidtv
                   domain: notify
-        tv_duration:
-          name: Duración en pantalla (segundos)
-          description: Cuántos segundos permanecerá visible el aviso sobre la imagen del televisor.
-          default: 10
-          selector:
-            number:
-              min: 2
-              max: 60
-              unit_of_measurement: s
-        tv_position:
-          name: Posición en pantalla
-          description: Esquina o zona del televisor donde aparecerá la notificación.
-          default: "bottom-right"
-          selector:
-            select:
-              options:
-                - label: Abajo a la derecha (bottom-right)
-                  value: "bottom-right"
-                - label: Abajo a la izquierda (bottom-left)
-                  value: "bottom-left"
-                - label: Arriba a la derecha (top-right)
-                  value: "top-right"
-                - label: Arriba a la izquierda (top-left)
-                  value: "top-left"
-                - label: Centro (center)
-                  value: "center"
-        tv_fontsize:
-          name: Tamaño de letra
-          description: Tamaño del texto en la pantalla del televisor.
-          default: "medium"
-          selector:
-            select:
-              options:
-                - label: Pequeño (small)
-                  value: "small"
-                - label: Mediano (medium)
-                  value: "medium"
-                - label: Grande (large)
-                  value: "large"
-                - label: Muy grande (max)
-                  value: "max"
-        tv_color:
-          name: Color de fondo en TV
-          description: Color de la tarjeta de notificación en Android TV / Fire TV.
-          default: "red"
-          selector:
-            select:
-              options:
-                - label: Rojo (red)
-                  value: "red"
-                - label: Negro (black)
-                  value: "black"
-                - label: Gris (grey)
-                  value: "grey"
-                - label: Índigo (indigo)
-                  value: "indigo"
-                - label: Ámbar / Naranja (amber)
-                  value: "amber"
-                - label: Verde (green)
-                  value: "green"
-                - label: Cian (cyan)
-                  value: "cyan"
-        tv_transparency:
-          name: Transparencia del fondo
-          description: Nivel de transparencia de la notificación sobre el vídeo.
-          default: "25%"
-          selector:
-            select:
-              options:
-                - label: Opaco (0%)
-                  value: "0%"
-                - label: Baja (25%)
-                  value: "25%"
-                - label: Media (50%)
-                  value: "50%"
-                - label: Alta (75%)
-                  value: "75%"
-                - label: Transparente (100%)
-                  value: "100%"
 
     repeat_actions_section:
       name: 🔁 Repetición y Acciones Personalizadas
@@ -322,7 +280,7 @@ mode: restart
 max_exceeded: silent
 
 variables:
-  blueprint_version: "2.1.0"
+  blueprint_version: "2.2.0"
   lang: !input language
   trigger_entity: !input trigger_entity
   custom_friendly_name: !input friendly_name
@@ -340,12 +298,11 @@ variables:
   notification_color: !input notification_color
   notification_persistent: !input notification_persistent
   notification_interruption_level: !input notification_interruption_level
+  tv_integration_type: !input tv_integration_type
+  tvoverlay_devices: !input tvoverlay_devices
+  tvoverlay_targets: !input tvoverlay_targets
+  tvoverlay_icon_url: !input tvoverlay_icon_url
   android_tv_entities: !input android_tv_entities
-  tv_duration: !input tv_duration
-  tv_position: !input tv_position
-  tv_fontsize: !input tv_fontsize
-  tv_color: !input tv_color
-  tv_transparency: !input tv_transparency
   repeat_notification: !input repeat_notification
   time_between_repeat_notification: !input time_between_repeat_notification
   custom_action_issue_state: !input custom_action_issue_state
@@ -365,6 +322,8 @@ trigger:
 
 action:
   - variables:
+      lf_char: "{{ '%c' | format(10) }}"
+      crlf_str: "{{ '%c%c' | format(13, 10) }}"
       initially_triggered_at: "{{ now() }}"
       triggered_time: "{{ as_timestamp(initially_triggered_at) | timestamp_custom('%H:%M', True) }}"
       notification_tag: "{{ ('door_open_' ~ trigger_entity ~ '_' ~ custom_friendly_name) | slugify }}"
@@ -374,7 +333,21 @@ action:
         {% else %}
           []
         {% endif %}
-      tv_list: >-
+      tvoverlay_dev_list: >-
+        {% if tvoverlay_devices is string and tvoverlay_devices != '' %}
+          {{ [tvoverlay_devices] }}
+        {% elif tvoverlay_devices is iterable %}
+          {{ tvoverlay_devices | list }}
+        {% else %}
+          []
+        {% endif %}
+      tvoverlay_target_list: >-
+        {% if tvoverlay_targets | trim != '' %}
+          {{ tvoverlay_targets.split(',') | map('trim') | reject('eq', '') | list }}
+        {% else %}
+          []
+        {% endif %}
+      nfandroidtv_list: >-
         {% if android_tv_entities is string and android_tv_entities != '' %}
           {{ [android_tv_entities] }}
         {% elif android_tv_entities is iterable %}
@@ -441,6 +414,7 @@ action:
 
                     final_title: "{{ custom_title if (custom_title | trim != '') else default_title }}"
                     final_message: "{{ custom_message if (custom_message | trim != '') else default_message }}"
+                    nfandroidtv_msg: "{{ final_message.replace(crlf_str, lf_char).replace(lf_char, crlf_str) }}"
 
                 - parallel:
                     # 1. Notificación persistente opcional en Home Assistant
@@ -475,23 +449,58 @@ action:
                                 push:
                                   interruption-level: "{{ notification_interruption_level }}"
 
-                    # 3. Televisores Android TV / Fire TV (nfandroidtv)
+                    # 3A. Televisores Android TV mediante TvOverlay UI (tvoverlay_ui.notify)
                     - if:
                         - condition: template
-                          value_template: "{{ tv_list | length > 0 }}"
+                          value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
                       then:
-                        - action: nfandroidtv.send_message
-                          continue_on_error: true
-                          target:
-                            entity_id: "{{ tv_list }}"
-                          data:
-                            title: "{{ final_title }}"
-                            message: "{{ final_message }}"
-                            duration: "{{ tv_duration | int(10) }}"
-                            position: "{{ tv_position }}"
-                            fontsize: "{{ tv_fontsize }}"
-                            color: "{{ tv_color }}"
-                            transparency: "{{ tv_transparency }}"
+                        - repeat:
+                            for_each: "{{ tvoverlay_dev_list }}"
+                            sequence:
+                              - action: tvoverlay_ui.notify
+                                continue_on_error: true
+                                data: >-
+                                  {% set tdata = {
+                                    'device_id': repeat.item,
+                                    'title': final_title,
+                                    'message': final_message
+                                  } %}
+                                  {% if tvoverlay_icon_url | trim != '' %}
+                                    {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
+                                  {% endif %}
+                                  {{ tdata }}
+
+                        - repeat:
+                            for_each: "{{ tvoverlay_target_list }}"
+                            sequence:
+                              - action: tvoverlay_ui.notify
+                                continue_on_error: true
+                                data: >-
+                                  {% set tdata = {
+                                    'target': repeat.item,
+                                    'title': final_title,
+                                    'message': final_message
+                                  } %}
+                                  {% if tvoverlay_icon_url | trim != '' %}
+                                    {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
+                                  {% endif %}
+                                  {{ tdata }}
+
+                    # 3B. Televisores Android TV mediante Notifications for Android TV (nfandroidtv)
+                    - if:
+                        - condition: template
+                          value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+                      then:
+                        - repeat:
+                            for_each: "{{ nfandroidtv_list }}"
+                            sequence:
+                              - action: notify.send_message
+                                continue_on_error: true
+                                target:
+                                  entity_id: "{{ repeat.item }}"
+                                data:
+                                  title: "{{ final_title }}"
+                                  message: "{{ nfandroidtv_msg }}"
 
                     # 4. Servicios de notificación adicionales opcionales
                     - repeat:

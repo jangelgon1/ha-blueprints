@@ -1,12 +1,13 @@
 blueprint:
   name: Agente IA Resumen Diario / Agenda & Tiempo (ES / EN-GB / EU)
   description: >-
-    **Version:** 2.1.0 (2026-12-13)
+    **Version:** 2.2.0 (2026-12-13)
     Tu asistente diario impulsado por IA en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Combina el pronóstico meteorológico completo (AEMET o cualquier entidad weather), tus eventos de calendario
     y alertas de Meteoalarm, generando un resumen natural y motivador mediante tu Conversation Agent.
-    Incluye selección visual de dispositivos móviles, soporte nativo para televisores Android TV / Fire TV,
-    iconos/imágenes personalizadas, notificación persistente y control de versiones compatible con Blueprints Store.
+    Incluye selección visual de dispositivos móviles, soporte dual optimizado para televisores Android TV
+    (TvOverlay UI compacto en 4 datos clave separados por barras y Notifications for Android TV con saltos de línea reales),
+    iconos/imágenes personalizadas y notificación persistente.
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_multilang.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -151,15 +152,52 @@ blueprint:
             text: {}
 
     tv_section:
-      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      name: 📺 Televisores Android TV / Fire TV (TvOverlay UI / Notifications)
       icon: mdi:television
       collapsed: true
       input:
+        tv_integration_type:
+          name: Integración de Android TV a utilizar
+          description: >
+            Elige entre "TvOverlay UI" (resumen compacto de 4 datos clave: Tiempo/Temp, Lluvia, Agenda y Alerta Meteoalarm)
+            o "Notifications for Android TV" (resumen completo redactado por la IA con saltos de línea reales).
+          default: "tvoverlay_ui"
+          selector:
+            select:
+              options:
+                - label: TvOverlay UI (tvoverlay_ui)
+                  value: "tvoverlay_ui"
+                - label: Notifications for Android TV / Fire TV (nfandroidtv)
+                  value: "nfandroidtv"
+        tvoverlay_devices:
+          name: "[TvOverlay UI] Dispositivos Android TV"
+          description: >
+            Selecciona uno o varios televisores configurados en la integración TvOverlay UI.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: tvoverlay_ui
+        tvoverlay_targets:
+          name: "[TvOverlay UI] Identificadores estables (target) (Opcional)"
+          description: >
+            Alternativa recomendada por TvOverlay UI: escribe uno o varios Device Identifiers separados por comas
+            (ej. living_room_tv, bedroom_tv) para que no fallen si reinstalas la integración.
+          default: ""
+          selector:
+            text: {}
+        tvoverlay_icon_url:
+          name: "[TvOverlay UI] URL completa de icono o imagen (Opcional)"
+          description: >
+            URL externa completa (http/https) para mostrar icono en TvOverlay (no admite rutas /local/).
+          default: ""
+          selector:
+            text: {}
         android_tv_entities:
-          name: Televisores Android TV / Fire TV
+          name: "[Notifications for Android TV] Entidades notify"
           description: >-
-            Selecciona una o varias entidades de la integración "Notifications for Android TV / Fire TV"
-            (ej. notify.tv_salon).
+            Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
           default: []
           selector:
             entity:
@@ -167,85 +205,6 @@ blueprint:
               filter:
                 - integration: nfandroidtv
                   domain: notify
-        tv_duration:
-          name: Duración en pantalla (segundos)
-          description: Cuántos segundos permanecerá visible el resumen en el televisor.
-          default: 15
-          selector:
-            number:
-              min: 2
-              max: 60
-              unit_of_measurement: s
-        tv_position:
-          name: Posición en pantalla
-          description: Esquina o zona del televisor donde aparecerá la notificación.
-          default: "bottom-right"
-          selector:
-            select:
-              options:
-                - label: Abajo a la derecha (bottom-right)
-                  value: "bottom-right"
-                - label: Abajo a la izquierda (bottom-left)
-                  value: "bottom-left"
-                - label: Arriba a la derecha (top-right)
-                  value: "top-right"
-                - label: Arriba a la izquierda (top-left)
-                  value: "top-left"
-                - label: Centro (center)
-                  value: "center"
-        tv_fontsize:
-          name: Tamaño de letra
-          description: Tamaño del texto en la pantalla del televisor.
-          default: "medium"
-          selector:
-            select:
-              options:
-                - label: Pequeño (small)
-                  value: "small"
-                - label: Mediano (medium)
-                  value: "medium"
-                - label: Grande (large)
-                  value: "large"
-                - label: Muy grande (max)
-                  value: "max"
-        tv_color:
-          name: Color de fondo en TV
-          description: Color de la tarjeta de notificación en Android TV / Fire TV (cambia a rojo si hay alerta Meteoalarm).
-          default: "indigo"
-          selector:
-            select:
-              options:
-                - label: Índigo (indigo)
-                  value: "indigo"
-                - label: Negro (black)
-                  value: "black"
-                - label: Gris (grey)
-                  value: "grey"
-                - label: Cian (cyan)
-                  value: "cyan"
-                - label: Verde (green)
-                  value: "green"
-                - label: Ámbar / Naranja (amber)
-                  value: "amber"
-                - label: Rojo (red)
-                  value: "red"
-        tv_transparency:
-          name: Transparencia del fondo
-          description: Nivel de transparencia de la notificación sobre el vídeo.
-          default: "25%"
-          selector:
-            select:
-              options:
-                - label: Opaco (0%)
-                  value: "0%"
-                - label: Baja (25%)
-                  value: "25%"
-                - label: Media (50%)
-                  value: "50%"
-                - label: Alta (75%)
-                  value: "75%"
-                - label: Transparente (100%)
-                  value: "100%"
 
     trigger_section:
       name: Disparadores y Enlaces
@@ -273,7 +232,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "2.1.0"
+  blueprint_version: "2.2.0"
   lang: !input language
   conversation_agent: !input conversation_agent
   custom_prompt: !input custom_prompt
@@ -289,19 +248,18 @@ variables:
   notification_icon: !input notification_icon
   notification_icon_url: !input notification_icon_url
   notification_image_url: !input notification_image_url
+  tv_integration_type: !input tv_integration_type
+  tvoverlay_devices: !input tvoverlay_devices
+  tvoverlay_targets: !input tvoverlay_targets
+  tvoverlay_icon_url: !input tvoverlay_icon_url
   android_tv_entities: !input android_tv_entities
-  tv_duration: !input tv_duration
-  tv_position: !input tv_position
-  tv_fontsize: !input tv_fontsize
-  tv_color: !input tv_color
-  tv_transparency: !input tv_transparency
   dashboard_path: !input dashboard_path
 
 trigger:
-  - platform: time
+  - trigger: time
     at: !input notify_time
     id: trigger_time
-  - platform: state
+  - trigger: state
     entity_id: !input helper_trigger
     to: "on"
     id: trigger_helper
@@ -339,6 +297,9 @@ action:
 
   - variables:
       html_br: "{{ '<' ~ 'br' ~ '>' }}"
+      lf_char: "{{ '%c' | format(10) }}"
+      crlf_str: "{{ '%c%c' | format(13, 10) }}"
+
       region_name: >-
         {% if custom_location_name != '' %}
           {{ custom_location_name }}
@@ -355,6 +316,29 @@ action:
       cur_humidity: "{{ state_attr(weather_entity, 'humidity') | default('N/D', true) }}"
       cur_wind: "{{ state_attr(weather_entity, 'wind_speed') | default('N/D', true) }}"
 
+      cond_translated: >-
+        {% set c_map = {
+          'es': {
+            'clear-night': 'Despejado', 'cloudy': 'Nublado', 'fog': 'Niebla', 'hail': 'Granizo',
+            'lightning': 'Tormenta', 'lightning-rainy': 'Tormenta con lluvia', 'partlycloudy': 'Parcialmente nublado',
+            'pouring': 'Lluvia fuerte', 'rainy': 'Lluvia', 'snowy': 'Nieve', 'snowy-rainy': 'Aguanieve',
+            'sunny': 'Soleado', 'windy': 'Ventoso', 'windy-variant': 'Ventoso y nublado', 'exceptional': 'Excepcional'
+          },
+          'en': {
+            'clear-night': 'Clear', 'cloudy': 'Cloudy', 'fog': 'Fog', 'hail': 'Hail',
+            'lightning': 'Lightning', 'lightning-rainy': 'Thunderstorm', 'partlycloudy': 'Partly cloudy',
+            'pouring': 'Heavy rain', 'rainy': 'Rainy', 'snowy': 'Snowy', 'snowy-rainy': 'Sleet',
+            'sunny': 'Sunny', 'windy': 'Windy', 'windy-variant': 'Windy & cloudy', 'exceptional': 'Exceptional'
+          },
+          'eu': {
+            'clear-night': 'Oskarbi', 'cloudy': 'Hodeitsu', 'fog': 'Lainoa', 'hail': 'Txingorra',
+            'lightning': 'Ekaitza', 'lightning-rainy': 'Ekaitza euriarekin', 'partlycloudy': 'Hodei gutxi',
+            'pouring': 'Euri zaparradak', 'rainy': 'Euria', 'snowy': 'Elurra', 'snowy-rainy': 'Elurbustia',
+            'sunny': 'Eguzkitsu', 'windy': 'Haizetsu', 'windy-variant': 'Haizetsu eta hodeitsu', 'exceptional': 'Berezia'
+          }
+        } %}
+        {{ c_map[lang].get(cur_cond, cur_cond) }}
+
       today_f: >-
         {{ daily_forecast[weather_entity].forecast[0] if
         (daily_forecast is defined and weather_entity in daily_forecast and daily_forecast[weather_entity].forecast | length > 0) else {} }}
@@ -367,16 +351,30 @@ action:
       # Meteoalarm
       has_ma: "{{ meteoalarm_entity is string and meteoalarm_entity != '' }}"
       ma_active: "{{ has_ma and is_state(meteoalarm_entity, 'on') }}"
+      ma_headline: "{{ state_attr(meteoalarm_entity, 'headline') | default(state_attr(meteoalarm_entity, 'event'), true) if ma_active else '' }}"
       ma_info: >-
         {% if ma_active %}
           ALERTA METEOALARM ACTIVA: Severidad {{ state_attr(meteoalarm_entity, 'severity') | default('', true) }} -
-          {{ state_attr(meteoalarm_entity, 'headline') | default(state_attr(meteoalarm_entity, 'event'), true) }}
+          {{ ma_headline }}
           ({{ state_attr(meteoalarm_entity, 'description') | default('', true) }})
         {% else %}
           Sin alertas meteorológicas activas.
         {% endif %}
 
       # Formateo limpio de eventos de calendario
+      event_titles_only: >-
+        {% set ns = namespace(titles=[]) %}
+        {% if calendar_response is defined and calendar_response is mapping %}
+          {% for cal_id, cal_data in calendar_response.items() %}
+            {% if cal_data.events is defined %}
+              {% for ev in cal_data.events %}
+                {% set ns.titles = ns.titles + [ev.summary | default('Evento', true)] %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.titles }}
+
       formatted_events: >-
         {% set ns = namespace(items=[]) %}
         {% if calendar_response is defined and calendar_response is mapping %}
@@ -392,6 +390,51 @@ action:
           {% endfor %}
         {% endif %}
         {{ ns.items | join(' | ') if ns.items | length > 0 else 'NONE' }}
+
+      # --- 4 DATOS CLAVE PARA TVOVERLAY UI ---
+      tvoverlay_lines_list: >-
+        {% set ns = namespace(lines=[]) %}
+        {% if lang == 'es' %}
+          {% set ns.lines = ns.lines + ['🌡️ ' ~ cond_translated ~ ' (' ~ cur_temp ~ temp_unit ~ ' · ' ~ low_temp ~ '/' ~ high_temp ~ temp_unit ~ ')'] %}
+          {% set ns.lines = ns.lines + ['💧 Lluvia: ' ~ precip_prob ~ '%'] %}
+          {% if event_titles_only | length > 0 %}
+            {% set ns.lines = ns.lines + ['📅 Agenda (' ~ (event_titles_only | length) ~ '): ' ~ (event_titles_only[:2] | join(', '))] %}
+          {% else %}
+            {% set ns.lines = ns.lines + ['📅 Agenda: Sin eventos'] %}
+          {% endif %}
+          {% if ma_active %}
+            {% set ns.lines = ns.lines + ['🚨 ' ~ ma_headline] %}
+          {% else %}
+            {% set ns.lines = ns.lines + ['✅ Meteoalarm: Sin avisos'] %}
+          {% endif %}
+        {% elif lang == 'eu' %}
+          {% set ns.lines = ns.lines + ['🌡️ ' ~ cond_translated ~ ' (' ~ cur_temp ~ temp_unit ~ ' · ' ~ low_temp ~ '/' ~ high_temp ~ temp_unit ~ ')'] %}
+          {% set ns.lines = ns.lines + ['💧 Euria: %' ~ precip_prob] %}
+          {% if event_titles_only | length > 0 %}
+            {% set ns.lines = ns.lines + ['📅 Agenda (' ~ (event_titles_only | length) ~ '): ' ~ (event_titles_only[:2] | join(', '))] %}
+          {% else %}
+            {% set ns.lines = ns.lines + ['📅 Agenda: Gertaerarik ez'] %}
+          {% endif %}
+          {% if ma_active %}
+            {% set ns.lines = ns.lines + ['🚨 ' ~ ma_headline] %}
+          {% else %}
+            {% set ns.lines = ns.lines + ['✅ Meteoalarm: Abisurik ez'] %}
+          {% endif %}
+        {% else %}
+          {% set ns.lines = ns.lines + ['🌡️ ' ~ cond_translated ~ ' (' ~ cur_temp ~ temp_unit ~ ' · ' ~ low_temp ~ '/' ~ high_temp ~ temp_unit ~ ')'] %}
+          {% set ns.lines = ns.lines + ['💧 Rain: ' ~ precip_prob ~ '%'] %}
+          {% if event_titles_only | length > 0 %}
+            {% set ns.lines = ns.lines + ['📅 Agenda (' ~ (event_titles_only | length) ~ '): ' ~ (event_titles_only[:2] | join(', '))] %}
+          {% else %}
+            {% set ns.lines = ns.lines + ['📅 Agenda: No events'] %}
+          {% endif %}
+          {% if ma_active %}
+            {% set ns.lines = ns.lines + ['🚨 ' ~ ma_headline] %}
+          {% else %}
+            {% set ns.lines = ns.lines + ['✅ Meteoalarm: No warnings'] %}
+          {% endif %}
+        {% endif %}
+        {{ ns.lines }}
 
       # Prompt multilingüe por defecto
       default_prompt: >-
@@ -442,7 +485,24 @@ action:
         {% elif lang == 'eu' %}✨ Eguneko Laburpena - {{ region_name }}
         {% else %}✨ Daily Briefing - {{ region_name }}{% endif %}
 
-      tv_list: >-
+      # --- DESTINOS DE TELEVISIÓN ---
+      tvoverlay_dev_list: >-
+        {% if tvoverlay_devices is string and tvoverlay_devices != '' %}
+          {{ [tvoverlay_devices] }}
+        {% elif tvoverlay_devices is iterable %}
+          {{ tvoverlay_devices | list }}
+        {% else %}
+          []
+        {% endif %}
+
+      tvoverlay_target_list: >-
+        {% if tvoverlay_targets | trim != '' %}
+          {{ tvoverlay_targets.split(',') | map('trim') | reject('eq', '') | list }}
+        {% else %}
+          []
+        {% endif %}
+
+      nfandroidtv_list: >-
         {% if android_tv_entities is string and android_tv_entities != '' %}
           {{ [android_tv_entities] }}
         {% elif android_tv_entities is iterable %}
@@ -451,7 +511,7 @@ action:
           []
         {% endif %}
 
-      effective_tv_color: "{{ 'red' if ma_active else tv_color }}"
+      tvoverlay_msg: "{{ tvoverlay_lines_list | join('  |  ') }}"
 
   # 3. Llamar al Agente de Conversación
   - action: conversation.process
@@ -463,6 +523,7 @@ action:
   - variables:
       ai_message: >-
         {{ agent_response.response.speech.plain.speech | default('Error al generar el resumen con el agente IA.', true) }}
+      nfandroidtv_msg: "{{ ai_message.replace(crlf_str, lf_char).replace(lf_char, crlf_str) }}"
       persistent_msg: "{{ ai_message ~ html_br ~ html_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
 
   # 4. Notificación persistente opcional en Home Assistant
@@ -507,23 +568,58 @@ action:
               {% endif %}
               {{ base }}
 
-  # 6. Televisores Android TV / Fire TV (nfandroidtv)
+  # 6A. Televisores Android TV mediante TvOverlay UI (tvoverlay_ui.notify)
   - if:
       - condition: template
-        value_template: "{{ tv_list | length > 0 }}"
+        value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
     then:
-      - action: nfandroidtv.send_message
-        continue_on_error: true
-        target:
-          entity_id: "{{ tv_list }}"
-        data:
-          title: "{{ notification_title }}"
-          message: "{{ ai_message }}"
-          duration: "{{ tv_duration | int(15) }}"
-          position: "{{ tv_position }}"
-          fontsize: "{{ tv_fontsize }}"
-          color: "{{ effective_tv_color }}"
-          transparency: "{{ tv_transparency }}"
+      - repeat:
+          for_each: "{{ tvoverlay_dev_list }}"
+          sequence:
+            - action: tvoverlay_ui.notify
+              continue_on_error: true
+              data: >-
+                {% set tdata = {
+                  'device_id': repeat.item,
+                  'title': notification_title,
+                  'message': tvoverlay_msg
+                } %}
+                {% if tvoverlay_icon_url | trim != '' %}
+                  {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
+                {% endif %}
+                {{ tdata }}
+
+      - repeat:
+          for_each: "{{ tvoverlay_target_list }}"
+          sequence:
+            - action: tvoverlay_ui.notify
+              continue_on_error: true
+              data: >-
+                {% set tdata = {
+                  'target': repeat.item,
+                  'title': notification_title,
+                  'message': tvoverlay_msg
+                } %}
+                {% if tvoverlay_icon_url | trim != '' %}
+                  {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
+                {% endif %}
+                {{ tdata }}
+
+  # 6B. Televisores Android TV mediante Notifications for Android TV (nfandroidtv)
+  - if:
+      - condition: template
+        value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+    then:
+      - repeat:
+          for_each: "{{ nfandroidtv_list }}"
+          sequence:
+            - action: notify.send_message
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                title: "{{ notification_title }}"
+                message: "{{ nfandroidtv_msg }}"
 
   # 7. Servicio de notificación adicional opcional
   - if:
