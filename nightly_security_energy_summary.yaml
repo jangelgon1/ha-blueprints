@@ -1,7 +1,7 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.3.1 (2026-12-13)
+    **Version:** 1.4.0 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
@@ -265,6 +265,21 @@ blueprint:
           default: ""
           selector:
             text: {}
+        tvoverlay_line_mode:
+          name: "[TvOverlay UI] Formato del texto en pantalla"
+          description: >
+            TvOverlay colapsa los saltos de línea estándar en una sola línea. Elige si separar cada dato
+            con doble barra visual ("  |  "), punto medio ("  •  ") o intentar saltos HTML ("<br>").
+          default: "pipe"
+          selector:
+            select:
+              options:
+                - label: Separador visual limpio (  |  ) - Recomendado
+                  value: "pipe"
+                - label: Viñeta horizontal (  •  )
+                  value: "bullet"
+                - label: Salto HTML (<br>)
+                  value: "html_br"
         android_tv_entities:
           name: "[Notifications for Android TV] Entidades notify"
           description: >-
@@ -387,7 +402,7 @@ max: 5
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.3.1"
+  blueprint_version: "1.4.0"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
@@ -412,6 +427,7 @@ variables:
   tvoverlay_devices: !input tvoverlay_devices
   tvoverlay_targets: !input tvoverlay_targets
   tvoverlay_icon_url: !input tvoverlay_icon_url
+  tvoverlay_line_mode: !input tvoverlay_line_mode
   android_tv_entities: !input android_tv_entities
   tv_duration: !input tv_duration
   tv_position: !input tv_position
@@ -880,7 +896,15 @@ action:
             {% endif %}
 
           mobile_msg: "{{ lines_list | join(html_br) }}"
-          tv_msg: "{{ lines_list | join(nl_char) }}"
+          nfandroidtv_msg: "{{ lines_list | join(nl_char) }}"
+          tvoverlay_msg: >-
+            {% if tvoverlay_line_mode == 'html_br' %}
+              {{ lines_list | join(html_br) }}
+            {% elif tvoverlay_line_mode == 'bullet' %}
+              {{ lines_list | join('   •   ') }}
+            {% else %}
+              {{ lines_list | join('   |   ') }}
+            {% endif %}
           persistent_msg: "{{ (lines_list | join(md_br)) ~ md_br ~ md_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
           effective_icon: "{{ 'mdi:shield-alert' if urgent_flag else notification_icon }}"
           effective_color: "{{ 'red' if urgent_flag else 'indigo' }}"
@@ -949,7 +973,7 @@ action:
                     {% set tdata = {
                       'device_id': repeat.item,
                       'title': report_title,
-                      'message': tv_msg
+                      'message': tvoverlay_msg
                     } %}
                     {% if tvoverlay_icon_url | trim != '' %}
                       {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
@@ -966,7 +990,7 @@ action:
                     {% set tdata = {
                       'target': repeat.item,
                       'title': report_title,
-                      'message': tv_msg
+                      'message': tvoverlay_msg
                     } %}
                     {% if tvoverlay_icon_url | trim != '' %}
                       {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
@@ -978,18 +1002,28 @@ action:
           - condition: template
             value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
         then:
-          - action: nfandroidtv.send_message
-            continue_on_error: true
-            target:
-              entity_id: "{{ nfandroidtv_list }}"
-            data:
-              title: "{{ report_title }}"
-              message: "{{ tv_msg }}"
-              duration: "{{ tv_duration | int(15) }}"
-              position: "{{ tv_position }}"
-              fontsize: "{{ tv_fontsize }}"
-              color: "{{ effective_tv_color }}"
-              transparency: "{{ tv_transparency }}"
+          - repeat:
+              for_each: "{{ nfandroidtv_list }}"
+              sequence:
+                - action: notify.send_message
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item }}"
+                  data:
+                    title: "{{ report_title }}"
+                    message: "{{ nfandroidtv_msg }}"
+                - action: nfandroidtv.send_message
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ repeat.item }}"
+                  data:
+                    title: "{{ report_title }}"
+                    message: "{{ nfandroidtv_msg }}"
+                    duration: "{{ tv_duration | int(15) }}"
+                    position: "{{ tv_position }}"
+                    fontsize: "{{ tv_fontsize }}"
+                    color: "{{ effective_tv_color }}"
+                    transparency: "{{ tv_transparency }}"
 
       # 5. Servicio adicional opcional
       - if:
