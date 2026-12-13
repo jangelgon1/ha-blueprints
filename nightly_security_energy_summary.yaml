@@ -1,13 +1,13 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.5.1 (2026-12-13)
+    **Version:** 1.6.0 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
     y alertas de Meteoalarm para mañana. Incluye botones interactivos en la notificación móvil para armar
-    la alarma o apagar las luces/enchufes encendidos con un toque, y soporte dual para televisores Android TV
-    mediante TvOverlay UI (tvoverlay_ui) o Notifications for Android TV (nfandroidtv).
+    la alarma o apagar las luces/enchufes encendidos con un toque, y soporte dual optimizado para televisores Android TV:
+    TvOverlay UI (resumen compacto en 4 líneas clave) y Notifications for Android TV (saltos de línea reales por elemento).
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security_energy_summary.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -230,8 +230,8 @@ blueprint:
         tv_integration_type:
           name: Integración de Android TV a utilizar
           description: >
-            Elige entre "TvOverlay UI" (usa tvoverlay_ui.notify) o
-            "Notifications for Android TV" (usa el servicio notify.<entidad>).
+            Elige entre "TvOverlay UI" (resumen compacto en 4 líneas: Accesos, Alarma, Consumo hoy, Meteorología mañana)
+            o "Notifications for Android TV" (muestra todos los elementos con salto de línea tras cada ítem).
           default: "tvoverlay_ui"
           selector:
             select:
@@ -265,19 +265,6 @@ blueprint:
           default: ""
           selector:
             text: {}
-        tvoverlay_line_mode:
-          name: "[TvOverlay UI] Separador de datos en pantalla"
-          description: >
-            TvOverlay muestra el texto en un bloque compacto sin saltos de línea. Elige cómo separar cada elemento
-            en pantalla para que sea fácil de leer.
-          default: "pipe"
-          selector:
-            select:
-              options:
-                - label: Barra vertical espaciada (  |  ) - Recomendado
-                  value: "pipe"
-                - label: Punto medio espaciado (  •  )
-                  value: "bullet"
         android_tv_entities:
           name: "[Notifications for Android TV] Entidades notify"
           description: >-
@@ -289,85 +276,6 @@ blueprint:
               filter:
                 - integration: nfandroidtv
                   domain: notify
-        tv_duration:
-          name: Duración en pantalla (segundos)
-          description: Cuántos segundos permanecerá visible el resumen nocturno en el televisor (solo para nfandroidtv).
-          default: 15
-          selector:
-            number:
-              min: 2
-              max: 60
-              unit_of_measurement: s
-        tv_position:
-          name: Posición en pantalla (Notifications for Android TV)
-          description: Esquina o zona del televisor donde aparecerá la notificación.
-          default: "bottom-right"
-          selector:
-            select:
-              options:
-                - label: Abajo a la derecha (bottom-right)
-                  value: "bottom-right"
-                - label: Abajo a la izquierda (bottom-left)
-                  value: "bottom-left"
-                - label: Arriba a la derecha (top-right)
-                  value: "top-right"
-                - label: Arriba a la izquierda (top-left)
-                  value: "top-left"
-                - label: Centro (center)
-                  value: "center"
-        tv_fontsize:
-          name: Tamaño de letra (Notifications for Android TV)
-          description: Tamaño del texto en pantalla (solo para nfandroidtv).
-          default: "medium"
-          selector:
-            select:
-              options:
-                - label: Pequeño (small)
-                  value: "small"
-                - label: Mediano (medium)
-                  value: "medium"
-                - label: Grande (large)
-                  value: "large"
-                - label: Muy grande (max)
-                  value: "max"
-        tv_color:
-          name: Color de fondo en TV
-          description: Color de la tarjeta (en nfandroidtv cambia automáticamente a rojo si hay incidencias).
-          default: "indigo"
-          selector:
-            select:
-              options:
-                - label: Índigo (indigo)
-                  value: "indigo"
-                - label: Negro (black)
-                  value: "black"
-                - label: Gris (grey)
-                  value: "grey"
-                - label: Cian (cyan)
-                  value: "cyan"
-                - label: Verde (green)
-                  value: "green"
-                - label: Ámbar / Naranja (amber)
-                  value: "amber"
-                - label: Rojo (red)
-                  value: "red"
-        tv_transparency:
-          name: Transparencia del fondo (Notifications for Android TV)
-          description: Nivel de transparencia de la notificación sobre el vídeo (solo para nfandroidtv).
-          default: "25%"
-          selector:
-            select:
-              options:
-                - label: Opaco (0%)
-                  value: "0%"
-                - label: Baja (25%)
-                  value: "25%"
-                - label: Media (50%)
-                  value: "50%"
-                - label: Alta (75%)
-                  value: "75%"
-                - label: Transparente (100%)
-                  value: "100%"
 
     trigger_section:
       name: ⏰ Disparadores y Enlaces
@@ -400,7 +308,7 @@ max: 5
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.5.1"
+  blueprint_version: "1.6.0"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
@@ -425,13 +333,7 @@ variables:
   tvoverlay_devices: !input tvoverlay_devices
   tvoverlay_targets: !input tvoverlay_targets
   tvoverlay_icon_url: !input tvoverlay_icon_url
-  tvoverlay_line_mode: !input tvoverlay_line_mode
   android_tv_entities: !input android_tv_entities
-  tv_duration: !input tv_duration
-  tv_position: !input tv_position
-  tv_fontsize: !input tv_fontsize
-  tv_color: !input tv_color
-  tv_transparency: !input tv_transparency
   dashboard_path: !input dashboard_path
 
   # Identificadores únicos por automatización para evitar colisiones entre instancias
@@ -582,7 +484,7 @@ action:
       - variables:
           html_br: "{{ '<' ~ 'br' ~ '>' }}"
           md_br: "{{ '  <' ~ 'br' ~ '>' }}"
-          nl_char: "{{ '%c' | format(10) }}"
+          crlf_str: "{{ '%c%c' | format(13, 10) }}"
 
           # --- 1. REVISIÓN DE ACCESOS (PUERTAS / VENTANAS / CERRADURAS) ---
           open_contacts: >-
@@ -715,7 +617,7 @@ action:
           ma_active: "{{ has_ma and is_state(meteoalarm_entity, 'on') }}"
           ma_headline: "{{ state_attr(meteoalarm_entity, 'headline') | default(state_attr(meteoalarm_entity, 'event'), true) if ma_active else '' }}"
 
-          # --- CONSTRUCCIÓN DE LÍNEAS MULTILINGÜES ---
+          # --- CONSTRUCCIÓN DE LÍNEAS COMPLETAS (MÓVIL Y NFANDROIDTV) ---
           urgent_flag: "{{ has_open_contacts or alarm_disarmed or ma_active }}"
 
           report_title: >-
@@ -848,6 +750,80 @@ action:
             {% endif %}
             {{ ns.lines }}
 
+          # --- CONSTRUCCIÓN DE 4 LÍNEAS COMPACTAS PARA TVOVERLAY UI ---
+          tvoverlay_lines_list: >-
+            {% set ns = namespace(lines=[]) %}
+            {% if lang == 'es' %}
+              {% if contact_entities | length > 0 %}
+                {% if has_open_contacts %}
+                  {% set ns.lines = ns.lines + ['🚪 Abierto: ' ~ (open_contacts | join(', '))] %}
+                {% else %}
+                  {% set ns.lines = ns.lines + ['🔒 Accesos: Todo cerrado'] %}
+                {% endif %}
+              {% endif %}
+              {% if has_alarm %}
+                {% set ns.lines = ns.lines + ['🛡️ Alarma: ' ~ alarm_label] %}
+              {% endif %}
+              {% if has_energy or has_cost %}
+                {% set e_parts = [] %}
+                {% if has_energy %}{% set e_parts = e_parts + [energy_val] %}{% endif %}
+                {% if has_cost %}{% set e_parts = e_parts + [cost_val] %}{% endif %}
+                {% set ns.lines = ns.lines + ['⚡ Consumo hoy: ' ~ (e_parts | join(' · '))] %}
+              {% endif %}
+              {% if has_weather and tomorrow_f | length > 0 %}
+                {% set w_str = cond_translated ~ ' (' ~ tom_low ~ '/' ~ tom_high ~ temp_unit ~ ')' %}
+                {% if tom_precip_prob != '' %}{% set w_str = w_str ~ ' · 💧 ' ~ tom_precip_prob ~ '%' %}{% endif %}
+                {% set ns.lines = ns.lines + ['🌦️ Mañana: ' ~ w_str] %}
+              {% endif %}
+
+            {% elif lang == 'en' %}
+              {% if contact_entities | length > 0 %}
+                {% if has_open_contacts %}
+                  {% set ns.lines = ns.lines + ['🚪 Open: ' ~ (open_contacts | join(', '))] %}
+                {% else %}
+                  {% set ns.lines = ns.lines + ['🔒 Access: All closed'] %}
+                {% endif %}
+              {% endif %}
+              {% if has_alarm %}
+                {% set ns.lines = ns.lines + ['🛡️ Alarm: ' ~ alarm_label] %}
+              {% endif %}
+              {% if has_energy or has_cost %}
+                {% set e_parts = [] %}
+                {% if has_energy %}{% set e_parts = e_parts + [energy_val] %}{% endif %}
+                {% if has_cost %}{% set e_parts = e_parts + [cost_val] %}{% endif %}
+                {% set ns.lines = ns.lines + ['⚡ Today usage: ' ~ (e_parts | join(' · '))] %}
+              {% endif %}
+              {% if has_weather and tomorrow_f | length > 0 %}
+                {% set w_str = cond_translated ~ ' (' ~ tom_low ~ '/' ~ tom_high ~ temp_unit ~ ')' %}
+                {% if tom_precip_prob != '' %}{% set w_str = w_str ~ ' · 💧 ' ~ tom_precip_prob ~ '%' %}{% endif %}
+                {% set ns.lines = ns.lines + ['🌦️ Tomorrow: ' ~ w_str] %}
+              {% endif %}
+
+            {% else %}
+              {% if contact_entities | length > 0 %}
+                {% if has_open_contacts %}
+                  {% set ns.lines = ns.lines + ['🚪 Irekita: ' ~ (open_contacts | join(', '))] %}
+                {% else %}
+                  {% set ns.lines = ns.lines + ['🔒 Sarbideak: Dena itxita'] %}
+                {% endif %}
+              {% endif %}
+              {% if has_alarm %}
+                {% set ns.lines = ns.lines + ['🛡️ Alarma: ' ~ alarm_label] %}
+              {% endif %}
+              {% if has_energy or has_cost %}
+                {% set e_parts = [] %}
+                {% if has_energy %}{% set e_parts = e_parts + [energy_val] %}{% endif %}
+                {% if has_cost %}{% set e_parts = e_parts + [cost_val] %}{% endif %}
+                {% set ns.lines = ns.lines + ['⚡ Gaurko kontsumoa: ' ~ (e_parts | join(' · '))] %}
+              {% endif %}
+              {% if has_weather and tomorrow_f | length > 0 %}
+                {% set w_str = cond_translated ~ ' (' ~ tom_low ~ '/' ~ tom_high ~ temp_unit ~ ')' %}
+                {% if tom_precip_prob != '' %}{% set w_str = w_str ~ ' · 💧 ' ~ tom_precip_prob ~ '%' %}{% endif %}
+                {% set ns.lines = ns.lines + ['🌦️ Bihar: ' ~ w_str] %}
+              {% endif %}
+            {% endif %}
+            {{ ns.lines }}
+
           # --- BOTONES INTERACTIVOS DINÁMICOS PARA MÓVIL ---
           mobile_actions_list: >-
             {% set ns = namespace(acts=[]) %}
@@ -894,17 +870,11 @@ action:
             {% endif %}
 
           mobile_msg: "{{ lines_list | join(html_br) }}"
-          nfandroidtv_msg: "{{ lines_list | join(nl_char) }}"
-          tvoverlay_msg: >-
-            {% if tvoverlay_line_mode == 'bullet' %}
-              {{ lines_list | join('   •   ') }}
-            {% else %}
-              {{ lines_list | join('   |   ') }}
-            {% endif %}
+          nfandroidtv_msg: "{{ lines_list | join(crlf_str) }}"
+          tvoverlay_msg: "{{ tvoverlay_lines_list | join(crlf_str) }}"
           persistent_msg: "{{ (lines_list | join(md_br)) ~ md_br ~ md_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
           effective_icon: "{{ 'mdi:shield-alert' if urgent_flag else notification_icon }}"
           effective_color: "{{ 'red' if urgent_flag else 'indigo' }}"
-          effective_tv_color: "{{ 'red' if urgent_flag else tv_color }}"
 
       # 2. Notificación persistente opcional en Home Assistant
       - if:
