@@ -1,4 +1,4 @@
-# 🏠 Home Assistant Blueprints — `jangelgon1/ha-blueprints`
+# 🏠 Home Assistant Blueprints
 
 Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles (Android / iOS) y panel de escritorio.
 
