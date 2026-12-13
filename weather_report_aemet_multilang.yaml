@@ -6,7 +6,7 @@ blueprint:
     temperatura actual/mín/máx, sensación térmica, índice UV, humedad, viento (actual/mín/máx y dirección),
     previsión explícita de lluvia/nieve y alertas de Meteoalarm (incluyendo disparo automático en tiempo real).
 
-    **Version:** 1.9.6 (2026-12-13)
+    **Version:** 1.9.7 (2026-12-13)
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
   homeassistant:
@@ -219,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.9.6"
+  blueprint_version: "1.9.7"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -637,9 +637,9 @@ action:
           {{ '🚨 Meteoalarm Abisu Berria: ' ~ region_name if is_ma_urgent_trigger else ('⚠️ Abisuak eta Prezipitazioa: ' ~ region_name) }}
         {% endif %}
 
-      # --- SEPARADORES SEGUROS PARA YAML/HTML ---
+      # --- SEPARADORES SEGUROS (SIN ESCAPES NI ETIQUETAS LITERALES) ---
       html_br: "{{ '<' ~ 'br' ~ '>' }}"
-      nl_char: "{{ '\n' }}"
+      real_nl: "{{ '%c' | format(10) }}"
 
       # --- MENSAJE MÓVIL 1: DATOS METEOROLÓGICOS ---
       mobile_weather_msg: >-
@@ -678,7 +678,7 @@ action:
       mobile_alert_msg: >-
         {{ [precip_summary, meteoalarm_summary] | join(html_br) }}
 
-      # --- MENSAJE PERSISTENTE HA (MARKDOWN PURO) ---
+      # --- MENSAJE PERSISTENTE HA (MARKDOWN CON SALTOS REALES ASCII 10) ---
       persistent_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
@@ -826,11 +826,11 @@ action:
             '🕒 *Eguneratua: ' ~ report_timestamp ~ ' | v' ~ blueprint_version ~ '*'
           ] %}
         {% endif %}
-        {{ ns.lines | join(nl_char) }}
+        {{ ns.lines | join(real_nl) }}
 
       # --- MENSAJE PERSISTENTE URGENTE METEOALARM ---
       persistent_urgent_msg: >-
-        {{ [precip_summary, '', meteoalarm_summary] | join(nl_char) }}
+        {{ [precip_summary, '', meteoalarm_summary] | join(real_nl) }}
 
       resolved_icon_url: >-
         {% if notification_icon_url != '' %}
