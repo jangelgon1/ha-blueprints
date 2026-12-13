@@ -2,7 +2,7 @@
 
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5?style=for-the-badge&logo=home-assistant&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/Idiomas-ES--ES%20%7C%20EN--GB%20%7C%20EU-2EA44F?style=for-the-badge&logo=google-translate&logoColor=white)
-![Blueprints](https://img.shields.io/badge/Blueprints-3%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
+![Blueprints](https://img.shields.io/badge/Blueprints-4%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
 ![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-blueviolet?style=for-the-badge)
 
 Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles (Android / iOS) y panel de escritorio.
@@ -16,6 +16,7 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 | [☀️ Informe Meteorológico AEMET + Meteoalarm](#1--informe-meteorológico-diario-aemet--meteoalarm-v198) | `v1.9.8` | Parte diario completo (temperatura, sensación térmica, UV, viento, lluvia/nieve) y alertas urgentes en tiempo real de Meteoalarm. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fweather_report_aemet_multilang.yaml) |
 | [🚪 Notificación de Puerta / Ventana Abierta](#2--notificación-de-puerta--ventana-abierta-v200) | `v2.0.0` | Aviso multilingüe cuando una puerta, ventana o grupo de sensores queda abierto, con recordatorios y borrado automático al cerrar. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fcontact_sensor_left_open_multilang.yaml) |
 | [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v201) | `v2.0.1` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
+| [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v100) | `v1.0.0` | Chequeo antes de acostarse: accesos abiertos, alarma, luces/electrodomésticos activos, consumo eléctrico del día y previsión de mañana. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
 
 ---
 
@@ -104,6 +105,30 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_m
 
 ---
 
+### 4. 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (`v1.0.0`)
+**Archivo:** `nightly_security_energy_summary.yaml`
+
+[![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml)
+
+Envía un parte nocturno completo antes de acostarse en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)** para comprobar la seguridad de la vivienda, el gasto eléctrico del día y el tiempo de mañana.
+
+#### ✨ Características principales
+* **Revisión de seguridad y accesos:** Comprueba puertas, ventanas o cerraduras (`binary_sensor` / `lock`) y el estado del panel de alarma (`Alarmo` / `alarm_control_panel`). Si detecta algún acceso abierto, alarma desarmada o alerta meteorológica activa, cambia automáticamente el color del aviso a rojo, el icono a `mdi:shield-alert` y eleva la prioridad a urgente (`time-sensitive` / `high`).
+* **Control de luces, enchufes y electrodomésticos:** Lista luces o interruptores que quedaron encendidos y detecta electrodomésticos en marcha (lavadora, lavavajillas, secadora, horno) mediante sensores de potencia (`W`) con umbral configurable o sensores binarios.
+* **Balance eléctrico del día:** Muestra la energía consumida (`kWh`) y el coste acumulado del día (`€`, compatible con PVPC / e-data), además de adelantar opcionalmente el precio mínimo eléctrico para mañana.
+* **Adelanto meteorológico para mañana:** Resume estado del cielo, temperaturas mínima/máxima y probabilidad de precipitación para el día siguiente junto con avisos activos de **Meteoalarm**.
+* **Doble formato limpio:** Compatible tanto con notificaciones enriquecidas en móvil (Android / iOS) como con notificación persistente en el panel web/escritorio de Home Assistant.
+
+#### 🛠️ Requisitos específicos
+* Todos los grupos de sensores son opcionales: activa únicamente los bloques que utilices (accesos, alarma, luces, consumo/coste eléctrico, entidad `weather` o `Meteoalarm`).
+
+#### 🚀 Importación manual por URL
+```text
+https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security_energy_summary.yaml
+```
+
+---
+
 ## ⚙️ Requisitos generales
 * **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts` y `calendar.get_events`).
 * **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, acciones y borrado automático.
@@ -111,6 +136,7 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_m
 ---
 
 ## 📝 Historial de versiones
+* **`nightly_security_energy_summary.yaml` `v1.0.0` (2026-12-13):** Versión inicial con revisión de accesos, alarma, luces/enchufes, electrodomésticos por consumo (`W`), balance energético diario y previsión meteorológica para mañana en `es`, `en` y `eu`.
 * **`contact_sensor_left_open_multilang.yaml` `v2.0.0` (2026-12-13):** Versión inicial modernizada con soporte multilingüe (`es`, `en`, `eu`), selector visual de dispositivos móviles, secciones colapsables, soporte de notificaciones persistentes en escritorio y borrado automático al cerrar.
 * **`weather_report_aemet_multilang.yaml` `v1.9.8` (2026-12-13):** Corregidos los saltos de línea en la notificación persistente del panel web/escritorio de Home Assistant usando separadores HTML seguros (`md_br`), manteniendo el formato móvil y evitando errores de escape YAML.
 * **`daily_ai_agent_multilang.yaml` `v2.0.1` (2026-12-10):** Soporte multilingüe (`es`, `en`, `eu`), integración con pronóstico diario, Meteoalarm y múltiples calendarios, selector visual de dispositivos móviles y compatibilidad con Blueprints Store.
