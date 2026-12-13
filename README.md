@@ -27,6 +27,10 @@ Genera informes meteorológicos diarios y alertas urgentes en tiempo real combin
 * **Notificación persistente en Home Assistant:** Formato estructurado en Markdown compatible con el panel web y escritorio.
 * **Múltiples disparadores:** Hora programada, etiqueta NFC, interruptor auxiliar (`input_boolean`) o cambio de estado/titular en Meteoalarm.
 
+#### 🛠️ Requisitos específicos
+* **Integración AEMET OpenData** (o cualquier entidad `weather` compatible con pronósticos diarios y horarios).
+* **Integración Meteoalarm** *(opcional, recomendada para avisos meteorológicos oficiales)*.
+
 #### 🚀 Importación manual por URL
 ```text
 https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
@@ -47,6 +51,9 @@ Notifica cuando una puerta, ventana, frigorífico o sensor de contacto permanece
 * **Borrado automático al cerrar:** Retira la notificación del teléfono (y del panel persistente de Home Assistant si está activado) tras cerrarse el sensor.
 * **Configuración visual moderna:** Selector directo de dispositivos móviles, secciones colapsables, iconos MDI, colores en Android, niveles de interrupción en iOS y acciones personalizadas al abrir o cerrar.
 
+#### 🛠️ Requisitos específicos
+* Al menos una entidad `binary_sensor` (puerta, ventana, frigorífico o grupo de sensores) o `input_boolean`.
+
 #### 🚀 Importación manual por URL
 ```text
 https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/contact_sensor_left_open_multilang.yaml
@@ -54,12 +61,26 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/contact_sensor_l
 
 ---
 
-### 3. 🤖 Agente Diario IA Multilingüe (`daily_ai_agent_multilang.yaml`)
+### 3. 🤖 Agente IA Resumen Diario / Agenda & Tiempo (`v2.0.1`)
 **Archivo:** `daily_ai_agent_multilang.yaml`
 
 [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml)
 
-Automatización para generar resúmenes diarios personalizados mediante agentes de conversación / IA en Home Assistant con soporte multilingüe.
+Tu asistente diario impulsado por Inteligencia Artificial en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)**. Combina el pronóstico meteorológico, las alertas de Meteoalarm y tus eventos de calendario para redactar un resumen matinal cercano y motivador.
+
+#### ✨ Características principales
+* **Prompts multilingües optimizados de serie:** Genera el briefing en Español (`es`), Inglés Británico (`en`) o Euskera (`eu`) sin necesidad de configurar instrucciones manualmente, o permite definir un *prompt* personalizado.
+* **Contexto diario completo:**
+  * Pronóstico meteorológico diario (`weather.get_forecasts`) con estado actual, temperatura actual/mínima/máxima, humedad, viento y probabilidad/cantidad de precipitación.
+  * Detección de alertas activas de **Meteoalarm** (severidad, titular y descripción) elevando automáticamente la prioridad de la notificación móvil (`high`) si hay aviso activo.
+  * Lectura y formateo limpio de múltiples **calendarios** (`calendar.get_events`) en un rango horario configurable, destacando citas y cumpleaños u omitiendo la sección si no hay eventos.
+  * Contextualización geográfica mediante entidad `zone` o nombre de localidad personalizado.
+* **Notificaciones enriquecidas y flexibles:** Selector visual de dispositivos móviles (`mobile_app`), soporte para servicio adicional (ej. grupos o Telegram), icono de barra de estado, avatar lateral, imagen adjunta y notificación persistente en el panel de Home Assistant.
+* **Disparadores:** Hora programada diaria e interruptor virtual (`input_boolean`) para pruebas o lanzamiento manual.
+
+#### 🛠️ Requisitos específicos
+* **Agente de Conversación (`conversation_agent`)** configurado en Home Assistant (por ejemplo: **Ollama**, **Google Gemini**, **OpenAI** o **Anthropic**). *(Nota: Si usas Ollama en local, se recomienda desactivar el control de dispositivos en ese agente para evitar errores de preparación de API).*
+* **Entidad meteorológica (`weather`)** y, opcionalmente, **Meteoalarm** (`binary_sensor`) y **Calendarios** (`calendar`).
 
 #### 🚀 Importación manual por URL
 ```text
@@ -68,13 +89,13 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_m
 
 ---
 
-## 🛠️ Requisitos recomendados
-* **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables y `weather.get_forecasts`).
+## ⚙️ Requisitos generales
+* **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts` y `calendar.get_events`).
 * **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, acciones y borrado automático.
-* **Integración AEMET OpenData** *(requerida para `weather_report_aemet_multilang.yaml`)* y **Meteoalarm** *(opcional para avisos oficiales)*.
 
 ---
 
 ## 📝 Historial de versiones
 * **`contact_sensor_left_open_multilang.yaml` `v2.0.0` (2026-12-13):** Versión inicial modernizada con soporte multilingüe (`es`, `en`, `eu`), selector visual de dispositivos móviles, secciones colapsables, soporte de notificaciones persistentes en escritorio y borrado automático al cerrar.
 * **`weather_report_aemet_multilang.yaml` `v1.9.8` (2026-12-13):** Corregidos los saltos de línea en la notificación persistente del panel web/escritorio de Home Assistant usando separadores HTML seguros (`md_br`), manteniendo el formato móvil y evitando errores de escape YAML.
+* **`daily_ai_agent_multilang.yaml` `v2.0.1` (2026-12-10):** Soporte multilingüe (`es`, `en`, `eu`), integración con pronóstico diario, Meteoalarm y múltiples calendarios, selector visual de dispositivos móviles y compatibilidad con Blueprints Store.
