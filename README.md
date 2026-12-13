@@ -9,7 +9,17 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 
 ---
 
-## 📋 Blueprints disponibles
+## ⚡ Resumen rápido
+
+| Blueprint | Versión | Descripción breve | Importación directa |
+| :--- | :---: | :--- | :---: |
+| [☀️ Informe Meteorológico AEMET + Meteoalarm](#1--informe-meteorológico-diario-aemet--meteoalarm-v198) | `v1.9.8` | Parte diario completo (temperatura, sensación térmica, UV, viento, lluvia/nieve) y alertas urgentes en tiempo real de Meteoalarm. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fweather_report_aemet_multilang.yaml) |
+| [🚪 Notificación de Puerta / Ventana Abierta](#2--notificación-de-puerta--ventana-abierta-v200) | `v2.0.0` | Aviso multilingüe cuando una puerta, ventana o grupo de sensores queda abierto, con recordatorios y borrado automático al cerrar. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fcontact_sensor_left_open_multilang.yaml) |
+| [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v201) | `v2.0.1` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
+
+---
+
+## 📋 Documentación detallada
 
 ### 1. ☀️ Informe Meteorológico Diario AEMET + Meteoalarm (`v1.9.8`)
 **Archivo:** `weather_report_aemet_multilang.yaml`
