@@ -1,13 +1,13 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.7.0 (2026-12-13)
+    **Version:** 1.7.1 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
     y alertas de Meteoalarm para mañana. Incluye botones interactivos en la notificación móvil para armar
     la alarma o apagar las luces/enchufes encendidos con un toque, y soporte dual optimizado para televisores Android TV:
-    TvOverlay UI (resumen compacto en 4 líneas clave separado por barras) y Notifications for Android TV (con imagen/icono opcionales).
+    TvOverlay UI (resumen compacto de 4 datos clave separado por barras) y Notifications for Android TV (saltos de línea reales por elemento).
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security_energy_summary.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -231,7 +231,7 @@ blueprint:
           name: Integración de Android TV a utilizar
           description: >
             Elige entre "TvOverlay UI" (resumen compacto de 4 datos clave: Accesos, Alarma, Consumo hoy, Meteorología mañana)
-            o "Notifications for Android TV" (resumen completo con soporte de imagen e icono).
+            o "Notifications for Android TV" (resumen completo con saltos de línea por elemento).
           default: "tvoverlay_ui"
           selector:
             select:
@@ -276,22 +276,6 @@ blueprint:
               filter:
                 - integration: nfandroidtv
                   domain: notify
-        nfandroidtv_icon_url:
-          name: "[Notifications for Android TV] URL o ruta de Icono pequeño (Opcional)"
-          description: >
-            Ruta local (ej. /config/www/noche.png) o URL completa (http://homeassistant.local:8123/local/noche.png)
-            para el icono lateral en Android TV.
-          default: ""
-          selector:
-            text: {}
-        nfandroidtv_image_url:
-          name: "[Notifications for Android TV] URL o ruta de Imagen grande (Opcional)"
-          description: >
-            Ruta local (ej. /config/www/camara.jpg) o URL completa (http://...) para mostrar una imagen grande
-            sobre la notificación en el televisor.
-          default: ""
-          selector:
-            text: {}
 
     trigger_section:
       name: ⏰ Disparadores y Enlaces
@@ -324,7 +308,7 @@ max: 5
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.7.0"
+  blueprint_version: "1.7.1"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
@@ -350,8 +334,6 @@ variables:
   tvoverlay_targets: !input tvoverlay_targets
   tvoverlay_icon_url: !input tvoverlay_icon_url
   android_tv_entities: !input android_tv_entities
-  nfandroidtv_icon_url: !input nfandroidtv_icon_url
-  nfandroidtv_image_url: !input nfandroidtv_image_url
   dashboard_path: !input dashboard_path
 
   # Identificadores únicos por automatización para evitar colisiones entre instancias
@@ -502,6 +484,7 @@ action:
       - variables:
           html_br: "{{ '<' ~ 'br' ~ '>' }}"
           md_br: "{{ '  <' ~ 'br' ~ '>' }}"
+          crlf_str: "{{ '%c%c' | format(13, 10) }}"
 
           # --- 1. REVISIÓN DE ACCESOS (PUERTAS / VENTANAS / CERRADURAS) ---
           open_contacts: >-
@@ -887,7 +870,7 @@ action:
             {% endif %}
 
           mobile_msg: "{{ lines_list | join(html_br) }}"
-          nfandroidtv_msg: "{{ lines_list | join(html_br) }}"
+          nfandroidtv_msg: "{{ lines_list | join(crlf_str) }}"
           tvoverlay_msg: "{{ tvoverlay_lines_list | join('  |  ') }}"
           persistent_msg: "{{ (lines_list | join(md_br)) ~ md_br ~ md_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
           effective_icon: "{{ 'mdi:shield-alert' if urgent_flag else notification_icon }}"
@@ -995,15 +978,6 @@ action:
                   data:
                     title: "{{ report_title }}"
                     message: "{{ nfandroidtv_msg }}"
-                    data: >-
-                      {% set nfdata = {} %}
-                      {% if nfandroidtv_icon_url | trim != '' %}
-                        {% set nfdata = dict(nfdata, icon=nfandroidtv_icon_url) %}
-                      {% endif %}
-                      {% if nfandroidtv_image_url | trim != '' %}
-                        {% set nfdata = dict(nfdata, image=nfandroidtv_image_url) %}
-                      {% endif %}
-                      {{ nfdata }}
 
       # 5. Servicio adicional opcional
       - if:
