@@ -1,0 +1,604 @@
+blueprint:
+  name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
+  description: >-
+    **Version:** 1.0.0 (2026-12-13)
+    Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
+    Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
+    consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
+    y alertas de Meteoalarm para mañana.
+
+    **Version:** 1.0.0 (2026-12-13)
+  domain: automation
+  source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security_energy_summary.yaml
+  author: Personalizado para Home Assistant (ES / EN-GB / EU)
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
+      input:
+        language:
+          name: Idioma del resumen nocturno
+          description: Selecciona el idioma en el que se generarán los mensajes y etiquetas.
+          default: "es"
+          selector:
+            select:
+              options:
+                - label: Español (España)
+                  value: "es"
+                - label: English (UK)
+                  value: "en"
+                - label: Euskara
+                  value: "eu"
+
+    security_section:
+      name: 🛡️ Seguridad, Accesos y Dispositivos Encendidos
+      icon: mdi:shield-home
+      input:
+        contact_entities:
+          name: Puertas, Ventanas o Cerraduras a revisar (Opcional)
+          description: >
+            Sensores de contacto (binary_sensor) o cerraduras (lock) que se comprobarán antes de dormir.
+            Si alguno está abierto/desbloqueado, destacará en rojo/alta prioridad.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: binary_sensor
+                - domain: lock
+        alarm_entity:
+          name: Panel de Alarma (Opcional)
+          description: Entidad alarm_control_panel (ej. Alarmo) para mostrar su estado actual.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: alarm_control_panel
+        lights_switches_entities:
+          name: Luces o Enchufes a vigilar (Opcional)
+          description: >
+            Entidades light o switch que quieres comprobar si quedaron encendidas.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: light
+                - domain: switch
+        appliance_power_entities:
+          name: Electrodomésticos en marcha (Opcional)
+          description: >
+            Sensores de potencia (W) o estado binario de electrodomésticos (lavadora, lavavajillas, secadora, horno).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: sensor
+                  device_class: power
+                - domain: binary_sensor
+        appliance_power_threshold:
+          name: Umbral de potencia activa (W)
+          description: Vatios mínimos para considerar que un electrodoméstico sigue funcionando.
+          default: 10
+          selector:
+            number:
+              min: 1
+              max: 500
+              unit_of_measurement: W
+
+    energy_section:
+      name: ⚡ Consumo y Coste Eléctrico del Día
+      icon: mdi:lightning-bolt
+      input:
+        daily_energy_sensor:
+          name: Sensor de Energía Consumida Hoy (Opcional)
+          description: Sensor diario en kWh (ej. utilidad diaria o e-data).
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+                  device_class: energy
+        daily_cost_sensor:
+          name: Sensor de Coste Eléctrico Hoy (Opcional)
+          description: Sensor con el importe acumulado hoy en € (ej. PVPC coste diario).
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+        tomorrow_min_price_sensor:
+          name: Sensor Precio Mínimo Mañana / PVPC (Opcional)
+          description: Sensor opcional con el precio mínimo o tramo más barato para mañana.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+
+    weather_section:
+      name: 🌦️ Previsión Meteorológica y Alertas para Mañana
+      icon: mdi:weather-night-partly-cloudy
+      input:
+        weather_entity:
+          name: Entidad del Tiempo (AEMET / Weather) (Opcional)
+          description: Entidad meteorológica para adelantar el tiempo y temperaturas de mañana.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: weather
+        meteoalarm_entity:
+          name: Entidad de Meteoalarm (Opcional)
+          description: Sensor binario de Meteoalarm para avisar si hay alertas meteorológicas activas.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - integration: meteoalarm
+                  domain: binary_sensor
+                - domain: binary_sensor
+                  device_class: safety
+
+    notify_section:
+      name: 📲 Destinos y Apariencia de Notificación
+      icon: mdi:cellphone-message
+      input:
+        enable_persistent:
+          name: Crear notificación persistente en Home Assistant
+          description: Muestra el resumen nocturno en el panel lateral de Home Assistant.
+          default: true
+          selector:
+            boolean: {}
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: Selecciona uno o varios teléfonos/tablets con la app oficial instalada.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
+        custom_notify_service:
+          name: Servicio de notificación adicional (Opcional)
+          description: Servicio extra opcional (ej. notify.familia o Telegram).
+          default: ""
+          selector:
+            text: {}
+        notification_icon:
+          name: Icono de barra de estado (Android)
+          description: Icono Material Design superior (cambia a mdi:shield-alert si hay incidencias).
+          default: "mdi:weather-night"
+          selector:
+            icon: {}
+        notification_icon_url:
+          name: URL o ruta de Icono lateral / Avatar (Opcional)
+          description: Imagen cuadrada pequeña a la derecha (ej. /local/noche.png).
+          default: ""
+          selector:
+            text: {}
+        notification_image_url:
+          name: URL o ruta de Imagen grande adjunta (Opcional)
+          description: Imagen adjunta al desplegar la notificación (ej. cámara exterior).
+          default: ""
+          selector:
+            text: {}
+
+    trigger_section:
+      name: ⏰ Disparadores y Enlaces
+      icon: mdi:clock-outline
+      input:
+        notify_time:
+          name: Hora programada nocturna
+          description: Hora a la que se enviará el chequeo nocturno (ej. 22:30:00).
+          default: "22:30:00"
+          selector:
+            time: {}
+        helper_trigger:
+          name: Ayudante Input Boolean (Opcional)
+          description: Interruptor virtual para lanzar o probar el resumen manualmente.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: input_boolean
+        dashboard_path:
+          name: Ruta del panel de Home Assistant (Opcional)
+          description: Vista que se abrirá al pulsar la notificación (ej. /lovelace/seguridad).
+          default: "/lovelace/0"
+          selector:
+            text: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  blueprint_version: "1.0.0"
+  lang: !input language
+  contact_entities: !input contact_entities
+  alarm_entity: !input alarm_entity
+  lights_switches_entities: !input lights_switches_entities
+  appliance_power_entities: !input appliance_power_entities
+  appliance_power_threshold: !input appliance_power_threshold
+  daily_energy_sensor: !input daily_energy_sensor
+  daily_cost_sensor: !input daily_cost_sensor
+  tomorrow_min_price_sensor: !input tomorrow_min_price_sensor
+  weather_entity: !input weather_entity
+  meteoalarm_entity: !input meteoalarm_entity
+  enable_persistent: !input enable_persistent
+  notify_devices: !input notify_devices
+  custom_notify_service: !input custom_notify_service
+  notification_icon: !input notification_icon
+  notification_icon_url: !input notification_icon_url
+  notification_image_url: !input notification_image_url
+  dashboard_path: !input dashboard_path
+
+trigger:
+  - trigger: time
+    at: !input notify_time
+    id: trigger_time
+  - trigger: state
+    entity_id: !input helper_trigger
+    to: "on"
+    id: trigger_helper
+
+action:
+  - if:
+      - condition: trigger
+        id: trigger_helper
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input helper_trigger
+
+  # 1. Obtener pronóstico diario si hay entidad weather
+  - if:
+      - condition: template
+        value_template: "{{ weather_entity is string and weather_entity != '' }}"
+    then:
+      - action: weather.get_forecasts
+        target:
+          entity_id: "{{ weather_entity }}"
+        data:
+          type: daily
+        response_variable: daily_forecast
+        continue_on_error: true
+
+  - variables:
+      html_br: "{{ '<' ~ 'br' ~ '>' }}"
+      md_br: "{{ '  <' ~ 'br' ~ '>' }}"
+
+      # --- 1. REVISIÓN DE ACCESOS (PUERTAS / VENTANAS / CERRADURAS) ---
+      open_contacts: >-
+        {% set ns = namespace(items=[]) %}
+        {% for ent in contact_entities %}
+          {% set st = states(ent) %}
+          {% if st in ['on', 'unlocked', 'open', 'opening'] %}
+            {% set ns.items = ns.items + [state_attr(ent, 'friendly_name') | default(ent, true)] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.items }}
+
+      has_open_contacts: "{{ open_contacts | length > 0 }}"
+
+      # --- 2. ESTADO DE ALARMA ---
+      has_alarm: "{{ alarm_entity is string and alarm_entity != '' }}"
+      alarm_raw: "{{ states(alarm_entity) if has_alarm else '' }}"
+      alarm_disarmed: "{{ has_alarm and alarm_raw == 'disarmed' }}"
+      alarm_label: >-
+        {% set labels = {
+          'es': {
+            'disarmed': 'Desarmada ⚠️',
+            'armed_home': 'Armada en casa 🛡️',
+            'armed_away': 'Armada ausente 🛡️',
+            'armed_night': 'Armada noche 🌙',
+            'armed_vacation': 'Armada vacaciones 🛡️',
+            'arming': 'Armando... ⏳',
+            'pending': 'Pendiente ⏳',
+            'triggered': '¡SALTADA! 🚨'
+          },
+          'en': {
+            'disarmed': 'Disarmed ⚠️',
+            'armed_home': 'Armed home 🛡️',
+            'armed_away': 'Armed away 🛡️',
+            'armed_night': 'Armed night 🌙',
+            'armed_vacation': 'Armed vacation 🛡️',
+            'arming': 'Arming... ⏳',
+            'pending': 'Pending ⏳',
+            'triggered': 'TRIGGERED! 🚨'
+          },
+          'eu': {
+            'disarmed': 'Desarmatuta ⚠️',
+            'armed_home': 'Etxean armatuta 🛡️',
+            'armed_away': 'Kanpoan armatuta 🛡️',
+            'armed_night': 'Gauez armatuta 🌙',
+            'armed_vacation': 'Oporretan armatuta 🛡️',
+            'arming': 'Armatzen... ⏳',
+            'pending': 'Zain ⏳',
+            'triggered': 'JAUZI DA! 🚨'
+          }
+        } %}
+        {{ labels[lang].get(alarm_raw, alarm_raw) if has_alarm else '' }}
+
+      # --- 3. LUCES Y ENCHUFES ENCENDIDOS ---
+      on_devices: >-
+        {% set ns = namespace(items=[]) %}
+        {% for ent in lights_switches_entities %}
+          {% if is_state(ent, 'on') %}
+            {% set ns.items = ns.items + [state_attr(ent, 'friendly_name') | default(ent, true)] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.items }}
+
+      has_on_devices: "{{ on_devices | length > 0 }}"
+
+      # --- 4. ELECTRODOMÉSTICOS EN MARCHA ---
+      running_appliances: >-
+        {% set ns = namespace(items=[]) %}
+        {% for ent in appliance_power_entities %}
+          {% set dom = ent.split('.')[0] %}
+          {% if dom == 'binary_sensor' and is_state(ent, 'on') %}
+            {% set ns.items = ns.items + [state_attr(ent, 'friendly_name') | default(ent, true)] %}
+          {% elif dom == 'sensor' %}
+            {% set val = states(ent) | float(0) %}
+            {% if val >= (appliance_power_threshold | float(10)) %}
+              {% set ns.items = ns.items + [(state_attr(ent, 'friendly_name') | default(ent, true)) ~ ' (' ~ (val | round(0) | int) ~ ' W)'] %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.items }}
+
+      has_running_appliances: "{{ running_appliances | length > 0 }}"
+
+      # --- 5. ENERGÍA Y COSTE ---
+      has_energy: "{{ daily_energy_sensor is string and daily_energy_sensor != '' and states(daily_energy_sensor) not in ['unknown', 'unavailable', 'none'] }}"
+      energy_val: "{{ (states(daily_energy_sensor) | float(0) | round(2)) ~ ' ' ~ (state_attr(daily_energy_sensor, 'unit_of_measurement') | default('kWh', true)) if has_energy else '' }}"
+
+      has_cost: "{{ daily_cost_sensor is string and daily_cost_sensor != '' and states(daily_cost_sensor) not in ['unknown', 'unavailable', 'none'] }}"
+      cost_val: "{{ (states(daily_cost_sensor) | float(0) | round(2)) ~ ' ' ~ (state_attr(daily_cost_sensor, 'unit_of_measurement') | default('€', true)) if has_cost else '' }}"
+
+      has_min_price: "{{ tomorrow_min_price_sensor is string and tomorrow_min_price_sensor != '' and states(tomorrow_min_price_sensor) not in ['unknown', 'unavailable', 'none'] }}"
+      min_price_val: "{{ states(tomorrow_min_price_sensor) ~ ' ' ~ (state_attr(tomorrow_min_price_sensor, 'unit_of_measurement') | default('', true)) if has_min_price else '' }}"
+
+      # --- 6. TIEMPO MAÑANA Y METEOALARM ---
+      has_weather: "{{ weather_entity is string and weather_entity != '' }}"
+      forecast_list: >-
+        {{ daily_forecast[weather_entity].forecast if
+        (has_weather and daily_forecast is defined and weather_entity in daily_forecast and daily_forecast[weather_entity].forecast is defined) else [] }}
+      tomorrow_f: "{{ forecast_list[1] if (forecast_list | length > 1) else (forecast_list[0] if (forecast_list | length > 0) else {}) }}"
+      temp_unit: "{{ state_attr(weather_entity, 'temperature_unit') | default('°C', true) if has_weather else '°C' }}"
+      tom_cond_raw: "{{ tomorrow_f.get('condition', '') }}"
+      tom_high: "{{ tomorrow_f.get('temperature', '') }}"
+      tom_low: "{{ tomorrow_f.get('templow', '') }}"
+      tom_precip_prob: "{{ tomorrow_f.get('precipitation_probability', '') }}"
+
+      cond_translated: >-
+        {% set c_map = {
+          'es': {
+            'clear-night': 'Despejado', 'cloudy': 'Nublado', 'fog': 'Niebla', 'hail': 'Granizo',
+            'lightning': 'Tormenta', 'lightning-rainy': 'Tormenta con lluvia', 'partlycloudy': 'Parcialmente nublado',
+            'pouring': 'Lluvia fuerte', 'rainy': 'Lluvia', 'snowy': 'Nieve', 'snowy-rainy': 'Aguanieve',
+            'sunny': 'Soleado', 'windy': 'Ventoso', 'windy-variant': 'Ventoso y nublado', 'exceptional': 'Excepcional'
+          },
+          'en': {
+            'clear-night': 'Clear', 'cloudy': 'Cloudy', 'fog': 'Fog', 'hail': 'Hail',
+            'lightning': 'Lightning', 'lightning-rainy': 'Thunderstorm', 'partlycloudy': 'Partly cloudy',
+            'pouring': 'Heavy rain', 'rainy': 'Rainy', 'snowy': 'Snowy', 'snowy-rainy': 'Sleet',
+            'sunny': 'Sunny', 'windy': 'Windy', 'windy-variant': 'Windy & cloudy', 'exceptional': 'Exceptional'
+          },
+          'eu': {
+            'clear-night': 'Oskarbi', 'cloudy': 'Hodeitsu', 'fog': 'Lainoa', 'hail': 'Txingorra',
+            'lightning': 'Ekaitza', 'lightning-rainy': 'Ekaitza euriarekin', 'partlycloudy': 'Hodei gutxi',
+            'pouring': 'Euri zaparradak', 'rainy': 'Euria', 'snowy': 'Elurra', 'snowy-rainy': 'Elurbustia',
+            'sunny': 'Eguzkitsu', 'windy': 'Haizetsu', 'windy-variant': 'Haizetsu eta hodeitsu', 'exceptional': 'Berezia'
+          }
+        } %}
+        {{ c_map[lang].get(tom_cond_raw, tom_cond_raw) }}
+
+      has_ma: "{{ meteoalarm_entity is string and meteoalarm_entity != '' }}"
+      ma_active: "{{ has_ma and is_state(meteoalarm_entity, 'on') }}"
+      ma_headline: "{{ state_attr(meteoalarm_entity, 'headline') | default(state_attr(meteoalarm_entity, 'event'), true) if ma_active else '' }}"
+
+      # --- CONSTRUCCIÓN DE LÍNEAS MULTILINGÜES ---
+      urgent_flag: "{{ has_open_contacts or alarm_disarmed or ma_active }}"
+
+      report_title: >-
+        {% if lang == 'es' %}
+          {{ '🚨 Revisión Nocturna (Atención)' if urgent_flag else '🌙 Resumen Nocturno del Hogar' }}
+        {% elif lang == 'en' %}
+          {{ '🚨 Nightly Check (Attention)' if urgent_flag else '🌙 Nightly Home Summary' }}
+        {% else %}
+          {{ '🚨 Gaueko Berrikuspena (Kontuz)' if urgent_flag else '🌙 Etxeko Gaueko Laburpena' }}
+        {% endif %}
+
+      lines_list: >-
+        {% set ns = namespace(lines=[]) %}
+        {% if lang == 'es' %}
+          {% if contact_entities | length > 0 %}
+            {% if has_open_contacts %}
+              {% set ns.lines = ns.lines + ['🚪 Abierto: ' ~ (open_contacts | join(', '))] %}
+            {% else %}
+              {% set ns.lines = ns.lines + ['🔒 Accesos: Todo cerrado'] %}
+            {% endif %}
+          {% endif %}
+          {% if has_alarm %}
+            {% set ns.lines = ns.lines + ['🛡️ Alarma: ' ~ alarm_label] %}
+          {% endif %}
+          {% if lights_switches_entities | length > 0 %}
+            {% if has_on_devices %}
+              {% set ns.lines = ns.lines + ['💡 Encendido: ' ~ (on_devices | join(', '))] %}
+            {% else %}
+              {% set ns.lines = ns.lines + ['💡 Luces/Enchufes: Todo apagado'] %}
+            {% endif %}
+          {% endif %}
+          {% if has_running_appliances %}
+            {% set ns.lines = ns.lines + ['🔌 En marcha: ' ~ (running_appliances | join(', '))] %}
+          {% endif %}
+          {% if has_energy or has_cost %}
+            {% set e_parts = [] %}
+            {% if has_energy %}{% set e_parts = e_parts + [energy_val] %}{% endif %}
+            {% if has_cost %}{% set e_parts = e_parts + [cost_val] %}{% endif %}
+            {% set ns.lines = ns.lines + ['⚡ Consumo hoy: ' ~ (e_parts | join(' · '))] %}
+          {% endif %}
+          {% if has_min_price %}
+            {% set ns.lines = ns.lines + ['📉 Precio mín. mañana: ' ~ min_price_val] %}
+          {% endif %}
+          {% if has_weather and tomorrow_f | length > 0 %}
+            {% set w_str = cond_translated ~ ' (' ~ tom_low ~ '/' ~ tom_high ~ temp_unit ~ ')' %}
+            {% if tom_precip_prob != '' %}{% set w_str = w_str ~ ' · 💧 ' ~ tom_precip_prob ~ '%' %}{% endif %}
+            {% set ns.lines = ns.lines + ['🌦️ Mañana: ' ~ w_str] %}
+          {% endif %}
+          {% if ma_active %}
+            {% set ns.lines = ns.lines + ['⚠️ Meteoalarm: ' ~ ma_headline] %}
+          {% endif %}
+
+        {% elif lang == 'en' %}
+          {% if contact_entities | length > 0 %}
+            {% if has_open_contacts %}
+              {% set ns.lines = ns.lines + ['🚪 Open: ' ~ (open_contacts | join(', '))] %}
+            {% else %}
+              {% set ns.lines = ns.lines + ['🔒 Doors & Windows: All closed'] %}
+            {% endif %}
+          {% endif %}
+          {% if has_alarm %}
+            {% set ns.lines = ns.lines + ['🛡️ Alarm: ' ~ alarm_label] %}
+          {% endif %}
+          {% if lights_switches_entities | length > 0 %}
+            {% if has_on_devices %}
+              {% set ns.lines = ns.lines + ['💡 Still on: ' ~ (on_devices | join(', '))] %}
+            {% else %}
+              {% set ns.lines = ns.lines + ['💡 Lights/Switches: All off'] %}
+            {% endif %}
+          {% endif %}
+          {% if has_running_appliances %}
+            {% set ns.lines = ns.lines + ['🔌 Running: ' ~ (running_appliances | join(', '))] %}
+          {% endif %}
+          {% if has_energy or has_cost %}
+            {% set e_parts = [] %}
+            {% if has_energy %}{% set e_parts = e_parts + [energy_val] %}{% endif %}
+            {% if has_cost %}{% set e_parts = e_parts + [cost_val] %}{% endif %}
+            {% set ns.lines = ns.lines + ['⚡ Today usage: ' ~ (e_parts | join(' · '))] %}
+          {% endif %}
+          {% if has_min_price %}
+            {% set ns.lines = ns.lines + ['📉 Tomorrow min price: ' ~ min_price_val] %}
+          {% endif %}
+          {% if has_weather and tomorrow_f | length > 0 %}
+            {% set w_str = cond_translated ~ ' (' ~ tom_low ~ '/' ~ tom_high ~ temp_unit ~ ')' %}
+            {% if tom_precip_prob != '' %}{% set w_str = w_str ~ ' · 💧 ' ~ tom_precip_prob ~ '%' %}{% endif %}
+            {% set ns.lines = ns.lines + ['🌦️ Tomorrow: ' ~ w_str] %}
+          {% endif %}
+          {% if ma_active %}
+            {% set ns.lines = ns.lines + ['⚠️ Meteoalarm: ' ~ ma_headline] %}
+          {% endif %}
+
+        {% else %}
+          {% if contact_entities | length > 0 %}
+            {% if has_open_contacts %}
+              {% set ns.lines = ns.lines + ['🚪 Irekita: ' ~ (open_contacts | join(', '))] %}
+            {% else %}
+              {% set ns.lines = ns.lines + ['🔒 Sarbideak: Dena itxita'] %}
+            {% endif %}
+          {% endif %}
+          {% if has_alarm %}
+            {% set ns.lines = ns.lines + ['🛡️ Alarma: ' ~ alarm_label] %}
+          {% endif %}
+          {% if lights_switches_entities | length > 0 %}
+            {% if has_on_devices %}
+              {% set ns.lines = ns.lines + ['💡 Piztuta: ' ~ (on_devices | join(', '))] %}
+            {% else %}
+              {% set ns.lines = ns.lines + ['💡 Argiak/Entxufeak: Dena itzalita'] %}
+            {% endif %}
+          {% endif %}
+          {% if has_running_appliances %}
+            {% set ns.lines = ns.lines + ['🔌 Martxan: ' ~ (running_appliances | join(', '))] %}
+          {% endif %}
+          {% if has_energy or has_cost %}
+            {% set e_parts = [] %}
+            {% if has_energy %}{% set e_parts = e_parts + [energy_val] %}{% endif %}
+            {% if has_cost %}{% set e_parts = e_parts + [cost_val] %}{% endif %}
+            {% set ns.lines = ns.lines + ['⚡ Gaurko kontsumoa: ' ~ (e_parts | join(' · '))] %}
+          {% endif %}
+          {% if has_min_price %}
+            {% set ns.lines = ns.lines + ['📉 Biharko gutxieneko prezioa: ' ~ min_price_val] %}
+          {% endif %}
+          {% if has_weather and tomorrow_f | length > 0 %}
+            {% set w_str = cond_translated ~ ' (' ~ tom_low ~ '/' ~ tom_high ~ temp_unit ~ ')' %}
+            {% if tom_precip_prob != '' %}{% set w_str = w_str ~ ' · 💧 ' ~ tom_precip_prob ~ '%' %}{% endif %}
+            {% set ns.lines = ns.lines + ['🌦️ Bihar: ' ~ w_str] %}
+          {% endif %}
+          {% if ma_active %}
+            {% set ns.lines = ns.lines + ['⚠️ Meteoalarm: ' ~ ma_headline] %}
+          {% endif %}
+        {% endif %}
+        {{ ns.lines }}
+
+      mobile_msg: "{{ lines_list | join(html_br) }}"
+      persistent_msg: "{{ (lines_list | join(md_br)) ~ md_br ~ md_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
+      effective_icon: "{{ 'mdi:shield-alert' if urgent_flag else notification_icon }}"
+      effective_color: "{{ 'red' if urgent_flag else 'indigo' }}"
+
+  # 2. Notificación persistente opcional en Home Assistant
+  - if:
+      - condition: template
+        value_template: "{{ enable_persistent }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: "nightly_security_energy_summary"
+          title: "{{ report_title }}"
+          message: "{{ persistent_msg }}"
+
+  # 3. Enviar notificación a dispositivos móviles seleccionados
+  - repeat:
+      for_each: "{{ notify_devices }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          continue_on_error: true
+          data:
+            title: "{{ report_title }}"
+            message: "{{ mobile_msg }}"
+            data: >-
+              {% set base = {
+                'tag': 'nightly_security_energy_summary',
+                'group': 'nightly_summary',
+                'channel': 'Nightly Summary',
+                'color': effective_color,
+                'importance': 'high' if urgent_flag else 'default',
+                'ttl': 0,
+                'priority': 'high' if urgent_flag else 'normal',
+                'interruption-level': 'time-sensitive' if urgent_flag else 'active',
+                'push': {'interruption-level': 'time-sensitive' if urgent_flag else 'active'},
+                'clickAction': dashboard_path if dashboard_path != '' else '/lovelace/0',
+                'url': dashboard_path if dashboard_path != '' else '/lovelace/0'
+              } %}
+              {% if effective_icon != '' %}
+                {% set base = dict(base, notification_icon=effective_icon) %}
+              {% endif %}
+              {% if notification_icon_url != '' %}
+                {% set base = dict(base, icon_url=notification_icon_url) %}
+              {% endif %}
+              {% if notification_image_url != '' %}
+                {% set base = dict(base, image=notification_image_url) %}
+              {% endif %}
+              {{ base }}
+
+  # 4. Servicio adicional opcional
+  - if:
+      - condition: template
+        value_template: "{{ custom_notify_service != '' }}"
+    then:
+      - action: "{{ custom_notify_service }}"
+        continue_on_error: true
+        data:
+          title: "{{ report_title }}"
+          message: "{{ mobile_msg }}"
