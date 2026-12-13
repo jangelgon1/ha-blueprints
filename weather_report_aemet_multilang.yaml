@@ -6,7 +6,7 @@ blueprint:
     temperatura actual/mín/máx, sensación térmica, índice UV, humedad, viento (actual/mín/máx y dirección),
     previsión explícita de lluvia/nieve y alertas de Meteoalarm (incluyendo disparo automático en tiempo real).
 
-    **Version:** 1.9.4 (2026-12-13)
+    **Version:** 1.9.5 (2026-12-13)
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
   homeassistant:
@@ -219,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.9.4"
+  blueprint_version: "1.9.5"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -637,7 +637,10 @@ action:
           {{ '🚨 Meteoalarm Abisu Berria: ' ~ region_name if is_ma_urgent_trigger else ('⚠️ Abisuak eta Prezipitazioa: ' ~ region_name) }}
         {% endif %}
 
-      # --- MENSAJE MÓVIL 1: DATOS METEOROLÓGICOS (HTML <br> PARA ANDROID/IOS) ---
+      # --- SEPARADORES SEGUROS PARA YAML/HTML ---
+      html_br: "{{ '<' ~ 'br' ~ '>' }}"
+
+      # --- MENSAJE MÓVIL 1: DATOS METEOROLÓGICOS ---
       mobile_weather_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
@@ -668,11 +671,11 @@ action:
             '🌬️ Haizea min / max: ' ~ wind_min_speed ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
           ] %}
         {% endif %}
-        {{ ns.lines | join('<br>') }}
+        {{ ns.lines | join(html_br) }}
 
-      # --- MENSAJE MÓVIL 2: ALERTAS Y PRECIPITACIÓN (HTML <br> PARA ANDROID/IOS) ---
+      # --- MENSAJE MÓVIL 2: ALERTAS Y PRECIPITACIÓN ---
       mobile_alert_msg: >-
-        {{ [precip_summary, meteoalarm_summary] | join('<br>') }}
+        {{ [precip_summary, meteoalarm_summary] | join(html_br) }}
 
       # --- MENSAJE PERSISTENTE HA (MARKDOWN PURO CON SALTOS REALES) ---
       persistent_msg: >-
@@ -825,7 +828,7 @@ action:
         {{ ns.lines | join('
 ') }}
 
-      # --- MENSAJE PERSISTENTE URGENTE METEOALARM (MARKDOWN PURO) ---
+      # --- MENSAJE PERSISTENTE URGENTE METEOALARM ---
       persistent_urgent_msg: >-
         {{ [precip_summary, '', meteoalarm_summary] | join('
 ') }}
