@@ -6,7 +6,7 @@ blueprint:
     temperatura actual/mín/máx, sensación térmica, índice UV, humedad, viento (actual/mín/máx y dirección),
     previsión explícita de lluvia/nieve y alertas de Meteoalarm (incluyendo disparo automático en tiempo real).
 
-    **Version:** 1.9.3 (2026-12-13)
+    **Version:** 1.9.4 (2026-12-13)
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
   homeassistant:
@@ -219,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.9.3"
+  blueprint_version: "1.9.4"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -637,7 +637,7 @@ action:
           {{ '🚨 Meteoalarm Abisu Berria: ' ~ region_name if is_ma_urgent_trigger else ('⚠️ Abisuak eta Prezipitazioa: ' ~ region_name) }}
         {% endif %}
 
-      # --- MENSAJE MÓVIL 1: SOLO DATOS METEOROLÓGICOS (SALTOS DE LÍNEA REALES) ---
+      # --- MENSAJE MÓVIL 1: DATOS METEOROLÓGICOS (HTML <br> PARA ANDROID/IOS) ---
       mobile_weather_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
@@ -668,15 +668,13 @@ action:
             '🌬️ Haizea min / max: ' ~ wind_min_speed ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
           ] %}
         {% endif %}
-        {{ ns.lines | join('
-') }}
+        {{ ns.lines | join('<br>') }}
 
-      # --- MENSAJE MÓVIL 2: SOLO ALERTAS Y PRECIPITACIÓN (SALTOS DE LÍNEA REALES) ---
+      # --- MENSAJE MÓVIL 2: ALERTAS Y PRECIPITACIÓN (HTML <br> PARA ANDROID/IOS) ---
       mobile_alert_msg: >-
-        {{ [precip_summary, meteoalarm_summary] | join('
-') }}
+        {{ [precip_summary, meteoalarm_summary] | join('<br>') }}
 
-      # --- MENSAJE PERSISTENTE HA (MARKDOWN CON SALTOS REALES) ---
+      # --- MENSAJE PERSISTENTE HA (MARKDOWN PURO CON SALTOS REALES) ---
       persistent_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
@@ -827,6 +825,11 @@ action:
         {{ ns.lines | join('
 ') }}
 
+      # --- MENSAJE PERSISTENTE URGENTE METEOALARM (MARKDOWN PURO) ---
+      persistent_urgent_msg: >-
+        {{ [precip_summary, '', meteoalarm_summary] | join('
+') }}
+
       resolved_icon_url: >-
         {% if notification_icon_url != '' %}
           {{ notification_icon_url }}
@@ -881,7 +884,7 @@ action:
         data:
           notification_id: "{{ 'meteoalarm_urgent_alert' if is_ma_urgent_trigger else 'daily_weather_report' }}"
           title: "{{ alert_title if is_ma_urgent_trigger else daily_title }}"
-          message: "{{ mobile_alert_msg if is_ma_urgent_trigger else persistent_msg }}"
+          message: "{{ persistent_urgent_msg if is_ma_urgent_trigger else persistent_msg }}"
 
   # 2A. Mensaje Móvil 1: Parte Meteorológico Diario (solo en disparos diarios/manuales)
   - if:
