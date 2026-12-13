@@ -1,7 +1,7 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.4.0 (2026-12-13)
+    **Version:** 1.5.1 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
@@ -230,8 +230,8 @@ blueprint:
         tv_integration_type:
           name: Integración de Android TV a utilizar
           description: >
-            Elige entre "TvOverlay UI" (recomendado, usa tvoverlay_ui.notify) o
-            "Notifications for Android TV" (usa nfandroidtv.send_message).
+            Elige entre "TvOverlay UI" (usa tvoverlay_ui.notify) o
+            "Notifications for Android TV" (usa el servicio notify.<entidad>).
           default: "tvoverlay_ui"
           selector:
             select:
@@ -266,20 +266,18 @@ blueprint:
           selector:
             text: {}
         tvoverlay_line_mode:
-          name: "[TvOverlay UI] Formato del texto en pantalla"
+          name: "[TvOverlay UI] Separador de datos en pantalla"
           description: >
-            TvOverlay colapsa los saltos de línea estándar en una sola línea. Elige si separar cada dato
-            con doble barra visual ("  |  "), punto medio ("  •  ") o intentar saltos HTML ("<br>").
+            TvOverlay muestra el texto en un bloque compacto sin saltos de línea. Elige cómo separar cada elemento
+            en pantalla para que sea fácil de leer.
           default: "pipe"
           selector:
             select:
               options:
-                - label: Separador visual limpio (  |  ) - Recomendado
+                - label: Barra vertical espaciada (  |  ) - Recomendado
                   value: "pipe"
-                - label: Viñeta horizontal (  •  )
+                - label: Punto medio espaciado (  •  )
                   value: "bullet"
-                - label: Salto HTML (<br>)
-                  value: "html_br"
         android_tv_entities:
           name: "[Notifications for Android TV] Entidades notify"
           description: >-
@@ -293,7 +291,7 @@ blueprint:
                   domain: notify
         tv_duration:
           name: Duración en pantalla (segundos)
-          description: Cuántos segundos permanecerá visible el resumen nocturno en el televisor (usado en nfandroidtv).
+          description: Cuántos segundos permanecerá visible el resumen nocturno en el televisor (solo para nfandroidtv).
           default: 15
           selector:
             number:
@@ -302,7 +300,7 @@ blueprint:
               unit_of_measurement: s
         tv_position:
           name: Posición en pantalla (Notifications for Android TV)
-          description: Esquina o zona del televisor donde aparecerá la notificación (en TvOverlay se configura en su entidad Select).
+          description: Esquina o zona del televisor donde aparecerá la notificación.
           default: "bottom-right"
           selector:
             select:
@@ -402,7 +400,7 @@ max: 5
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.4.0"
+  blueprint_version: "1.5.1"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
@@ -898,9 +896,7 @@ action:
           mobile_msg: "{{ lines_list | join(html_br) }}"
           nfandroidtv_msg: "{{ lines_list | join(nl_char) }}"
           tvoverlay_msg: >-
-            {% if tvoverlay_line_mode == 'html_br' %}
-              {{ lines_list | join(html_br) }}
-            {% elif tvoverlay_line_mode == 'bullet' %}
+            {% if tvoverlay_line_mode == 'bullet' %}
               {{ lines_list | join('   •   ') }}
             {% else %}
               {{ lines_list | join('   |   ') }}
@@ -1012,18 +1008,6 @@ action:
                   data:
                     title: "{{ report_title }}"
                     message: "{{ nfandroidtv_msg }}"
-                - action: nfandroidtv.send_message
-                  continue_on_error: true
-                  target:
-                    entity_id: "{{ repeat.item }}"
-                  data:
-                    title: "{{ report_title }}"
-                    message: "{{ nfandroidtv_msg }}"
-                    duration: "{{ tv_duration | int(15) }}"
-                    position: "{{ tv_position }}"
-                    fontsize: "{{ tv_fontsize }}"
-                    color: "{{ effective_tv_color }}"
-                    transparency: "{{ tv_transparency }}"
 
       # 5. Servicio adicional opcional
       - if:
