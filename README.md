@@ -1,5 +1,10 @@
 # 🏠 Home Assistant Blueprints
 
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5?style=for-the-badge&logo=home-assistant&logoColor=white)
+![Idiomas](https://img.shields.io/badge/Idiomas-ES--ES%20%7C%20EN--GB%20%7C%20EU-2EA44F?style=for-the-badge&logo=google-translate&logoColor=white)
+![Blueprints](https://img.shields.io/badge/Blueprints-3%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
+![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-blueviolet?style=for-the-badge)
+
 Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles (Android / iOS) y panel de escritorio.
 
 ---
