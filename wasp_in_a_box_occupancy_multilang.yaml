@@ -1,14 +1,15 @@
 blueprint:
   name: 🐝 Ocupación de Habitación — Wasp in a Box (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.0.2 (2026-12-13)
+    **Version:** 1.1.0 (2026-12-13)
     Detecta la ocupación real de una estancia mediante el principio "Wasp in a Box" (avispa en una caja),
     combinando sensores de puerta y de movimiento para evitar que se apaguen las luces cuando alguien
     permanece quieto con la puerta cerrada.
-    Incluye soporte multilingüe en Español (ES), Inglés Británico (EN-GB) y Euskera (EU),
-    notificaciones opcionales al detectarse o liberarse la ocupación (o solo con alarma armada),
-    soporte dual para televisores Android TV (TvOverlay UI y Notifications for Android TV),
-    acciones personalizadas al ocupar/liberar la estancia y compatibilidad con Blueprints Store.
+    Incluye control automático de iluminación integrado (opcional) con filtro solar (desde X minutos antes/después
+    del ocaso hasta X minutos antes/después del amanecer) y sensor de luminosidad (lux), apagado automático
+    al liberarse la estancia, soporte multilingüe en Español (ES), Inglés Británico (EN-GB) y Euskera (EU),
+    notificaciones opcionales en móvil y televisores Android TV (TvOverlay UI y Notifications for Android TV),
+    y compatibilidad con Blueprints Store.
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/wasp_in_a_box_occupancy_multilang.yaml
   author: Modernizado para Home Assistant (ES / EN-GB / EU)
@@ -76,6 +77,108 @@ blueprint:
               domain: input_datetime
               multiple: false
 
+    lights_section:
+      name: 💡 Control Automático de Luces (Opcional)
+      icon: mdi:lightbulb-auto
+      collapsed: true
+      input:
+        target_lights:
+          name: Luces o interruptores a controlar
+          description: >-
+            Selecciona una o varias entidades light o switch que se encenderán al ocuparse la estancia
+            (si se cumplen las condiciones de oscuridad) y se mantendrán encendidas hasta que quede libre.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain:
+                    - light
+                    - switch
+        light_condition_mode:
+          name: Cuándo encender las luces al ocuparse la estancia
+          description: >-
+            Elige si encender siempre, solo de noche (según el sol y el desplazamiento en minutos)
+            o por sensor de luminosidad (lux). Al quedar libre la estancia, las luces se apagarán siempre.
+          default: "night_only"
+          selector:
+            select:
+              options:
+                - label: Solo de noche (Ocaso +/- minutos hasta Amanecer +/- minutos)
+                  value: "night_only"
+                - label: Siempre que se ocupe (24 horas)
+                  value: "always"
+                - label: Solo por debajo de un umbral de luminosidad (Lux)
+                  value: "illuminance_only"
+                - label: De noche O por debajo del umbral de luminosidad (Lux)
+                  value: "night_or_illuminance"
+        sunset_offset_minutes:
+          name: Desplazamiento respecto al ocaso / puesta de sol (minutos)
+          description: >-
+            Minutos respecto al ocaso para empezar a encender luces (ej. -30 = 30 min antes del ocaso;
+            0 = justo al ocaso; +20 = 20 min después del ocaso).
+          default: 0
+          selector:
+            number:
+              mode: box
+              min: -180
+              max: 180
+              unit_of_measurement: min
+              step: 5
+        sunrise_offset_minutes:
+          name: Desplazamiento respecto al amanecer / salida del sol (minutos)
+          description: >-
+            Minutos respecto al amanecer para dejar de encender luces (ej. 0 = justo al amanecer;
+            +30 = 30 min después del amanecer; -20 = 20 min antes del amanecer).
+          default: 0
+          selector:
+            number:
+              mode: box
+              min: -180
+              max: 180
+              unit_of_measurement: min
+              step: 5
+        illuminance_sensor:
+          name: Sensor de luminosidad (lx) (Opcional)
+          description: Sensor de iluminancia de la estancia para encender solo si está oscura.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+                  device_class: illuminance
+        illuminance_threshold:
+          name: Umbral máximo de luminosidad (lx)
+          description: Si la luz ambiental es inferior o igual a este valor, se encenderán las luces.
+          default: 30
+          selector:
+            number:
+              mode: box
+              min: 0
+              max: 10000
+              unit_of_measurement: lx
+              step: 5
+        light_brightness_pct:
+          name: Brillo de encendido (%) (Opcional - 0 para mantener último brillo)
+          description: >-
+            Porcentaje de brillo al encender bombillas regulables (1 a 100). Déjalo en 0 para encender
+            con su último nivel o sin forzar brillo.
+          default: 0
+          selector:
+            number:
+              mode: slider
+              min: 0
+              max: 100
+              unit_of_measurement: "%"
+              step: 5
+        turn_off_lights_on_clear:
+          name: Apagar las luces automáticamente al quedar libre la estancia
+          description: Mantiene las luces encendidas durante toda la ocupación y las apaga al liberarse.
+          default: true
+          selector:
+            boolean: {}
+
     timings_section:
       name: ⏱️ Tiempos y Retardos de Detección
       icon: mdi:timer-cog-outline
@@ -133,7 +236,7 @@ blueprint:
           selector:
             select:
               options:
-                - label: Desactivadas (solo actualizar ayudante y ejecutar acciones)
+                - label: Desactivadas (solo actualizar ayudante, luces y acciones)
                   value: "disabled"
                 - label: Solo al detectarse ocupación (Útil para vigilancia / seguridad)
                   value: "occupied_only"
@@ -254,19 +357,19 @@ blueprint:
                   domain: notify
 
     actions_section:
-      name: ⚙️ Acciones Personalizadas al Ocupar / Liberar
+      name: ⚙️ Acciones Personalizadas Extra al Ocupar / Liberar
       icon: mdi:flash-outline
       collapsed: true
       input:
         custom_action_occupied:
-          name: Acciones al detectarse ocupación
-          description: Acciones que se ejecutarán cuando la estancia pase a ocupada (ej. encender luces).
+          name: Acciones adicionales al detectarse ocupación
+          description: Acciones extra que se ejecutarán cuando la estancia pase a ocupada (ej. climatización, música).
           default: []
           selector:
             action: {}
         custom_action_clear:
-          name: Acciones al quedar libre la estancia
-          description: Acciones que se ejecutarán cuando la estancia pase a libre (ej. apagar luces).
+          name: Acciones adicionales al quedar libre la estancia
+          description: Acciones extra que se ejecutarán cuando la estancia pase a libre.
           default: []
           selector:
             action: {}
@@ -275,13 +378,21 @@ mode: queued
 max: 10
 
 variables:
-  blueprint_version: "1.0.2"
+  blueprint_version: "1.1.0"
   lang: !input language
   room_name: !input room_name
   door_sensor: !input door_sensor
   motion_sensor: !input motion_sensor
   occupancy_helper: !input occupancy_helper
   last_motion_helper: !input last_motion_helper
+  target_lights: !input target_lights
+  light_condition_mode: !input light_condition_mode
+  sunset_offset_minutes: !input sunset_offset_minutes
+  sunrise_offset_minutes: !input sunrise_offset_minutes
+  illuminance_sensor: !input illuminance_sensor
+  illuminance_threshold: !input illuminance_threshold
+  light_brightness_pct: !input light_brightness_pct
+  turn_off_lights_on_clear: !input turn_off_lights_on_clear
   motion_sensor_delay: !input motion_sensor_delay
   notify_mode: !input notify_mode
   alarm_entity: !input alarm_entity
@@ -331,12 +442,54 @@ condition: []
 
 action:
   - variables:
-      crlf_str: "{{ '%c%c' | format(13, 10) }}"
       display_room: >-
         {% if room_name | trim != '' %}
           {{ room_name }}
         {% else %}
           {{ state_attr(occupancy_helper, 'friendly_name') | default(occupancy_helper, true) }}
+        {% endif %}
+      lights_list: >-
+        {% if target_lights is string and target_lights != '' %}
+          {{ [target_lights] }}
+        {% elif target_lights is iterable %}
+          {{ target_lights | list }}
+        {% else %}
+          []
+        {% endif %}
+      is_night_now: >-
+        {% set now_ts = as_timestamp(now()) %}
+        {% set next_setting = as_timestamp(state_attr('sun.sun', 'next_setting')) %}
+        {% set next_rising = as_timestamp(state_attr('sun.sun', 'next_rising')) %}
+        {% set set_off = (sunset_offset_minutes | int(0)) * 60 %}
+        {% set rise_off = (sunrise_offset_minutes | int(0)) * 60 %}
+        {% if is_state('sun.sun', 'below_horizon') %}
+          {% set today_rise_ts = next_rising + rise_off %}
+          {% set prev_set_ts = (next_setting - 86400) + set_off %}
+          {{ now_ts >= prev_set_ts and now_ts < today_rise_ts }}
+        {% else %}
+          {% set today_set_ts = next_setting + set_off %}
+          {% set prev_rise_ts = (next_rising - 86400) + rise_off %}
+          {{ now_ts >= today_set_ts or now_ts < prev_rise_ts }}
+        {% endif %}
+      is_dark_lux: >-
+        {% if illuminance_sensor is string and illuminance_sensor != '' and (states(illuminance_sensor) | is_number) %}
+          {{ (states(illuminance_sensor) | float(9999)) <= (illuminance_threshold | float(30)) }}
+        {% else %}
+          false
+        {% endif %}
+      should_turn_on_lights: >-
+        {% if lights_list | length == 0 %}
+          false
+        {% elif light_condition_mode == 'always' %}
+          true
+        {% elif light_condition_mode == 'night_only' %}
+          {{ is_night_now }}
+        {% elif light_condition_mode == 'illuminance_only' %}
+          {{ is_dark_lux }}
+        {% elif light_condition_mode == 'night_or_illuminance' %}
+          {{ is_night_now or is_dark_lux }}
+        {% else %}
+          false
         {% endif %}
       alarm_condition_ok: >-
         {% if alarm_entity is string and alarm_entity != '' %}
@@ -397,6 +550,23 @@ action:
                     {% elif lang == 'eu' %}📍 Mugimendua antzeman da ({{ display_room }}) {{ event_time }}(e)tan.
                     {% else %}📍 Motion detected in {{ display_room }} at {{ event_time }}.{% endif %}
               - parallel:
+                  - if:
+                      - condition: template
+                        value_template: "{{ should_turn_on_lights }}"
+                    then:
+                      - if:
+                          - condition: template
+                            value_template: "{{ (light_brightness_pct | int(0)) > 0 }}"
+                        then:
+                          - action: homeassistant.turn_on
+                            target:
+                              entity_id: "{{ lights_list }}"
+                            data:
+                              brightness_pct: "{{ light_brightness_pct | int }}"
+                        else:
+                          - action: homeassistant.turn_on
+                            target:
+                              entity_id: "{{ lights_list }}"
                   - choose: []
                     default: !input custom_action_occupied
                   - if:
@@ -496,6 +666,23 @@ action:
                     {% elif lang == 'eu' %}🚪 Atea ireki da ({{ display_room }}) {{ event_time }}(e)tan.
                     {% else %}🚪 Door opened in {{ display_room }} at {{ event_time }}.{% endif %}
               - parallel:
+                  - if:
+                      - condition: template
+                        value_template: "{{ should_turn_on_lights }}"
+                    then:
+                      - if:
+                          - condition: template
+                            value_template: "{{ (light_brightness_pct | int(0)) > 0 }}"
+                        then:
+                          - action: homeassistant.turn_on
+                            target:
+                              entity_id: "{{ lights_list }}"
+                            data:
+                              brightness_pct: "{{ light_brightness_pct | int }}"
+                        else:
+                          - action: homeassistant.turn_on
+                            target:
+                              entity_id: "{{ lights_list }}"
                   - choose: []
                     default: !input custom_action_occupied
                   - if:
@@ -647,6 +834,13 @@ action:
                 {% elif lang == 'eu' %}🟢 {{ display_room }} libre geratu da {{ event_time }}(e)tan.
                 {% else %}🟢 {{ display_room }} is now clear at {{ event_time }}.{% endif %}
           - parallel:
+              - if:
+                  - condition: template
+                    value_template: "{{ (lights_list | length > 0) and turn_off_lights_on_clear }}"
+                then:
+                  - action: homeassistant.turn_off
+                    target:
+                      entity_id: "{{ lights_list }}"
               - choose: []
                 default: !input custom_action_clear
               - if:
