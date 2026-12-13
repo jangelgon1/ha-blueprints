@@ -1,12 +1,13 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.2.0 (2026-12-13)
+    **Version:** 1.3.0 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
     y alertas de Meteoalarm para mañana. Incluye botones interactivos en la notificación móvil para armar
-    la alarma o apagar las luces/enchufes encendidos con un toque, y soporte para Android TV / Fire TV.
+    la alarma o apagar las luces/enchufes encendidos con un toque, y soporte dual para televisores Android TV
+    mediante TvOverlay UI (tvoverlay_ui) o Notifications for Android TV (nfandroidtv).
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security_energy_summary.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -222,15 +223,52 @@ blueprint:
             text: {}
 
     tv_section:
-      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      name: 📺 Televisores Android TV / Fire TV (TvOverlay UI / Notifications)
       icon: mdi:television
       collapsed: true
       input:
+        tv_integration_type:
+          name: Integración de Android TV a utilizar
+          description: >
+            Elige entre "TvOverlay UI" (recomendado, usa tvoverlay_ui.notify) o
+            "Notifications for Android TV" (usa nfandroidtv.send_message).
+          default: "tvoverlay_ui"
+          selector:
+            select:
+              options:
+                - label: TvOverlay UI (tvoverlay_ui)
+                  value: "tvoverlay_ui"
+                - label: Notifications for Android TV / Fire TV (nfandroidtv)
+                  value: "nfandroidtv"
+        tvoverlay_devices:
+          name: [TvOverlay UI] Dispositivos Android TV
+          description: >
+            Selecciona uno o varios televisores configurados en la integración TvOverlay UI.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: tvoverlay_ui
+        tvoverlay_targets:
+          name: [TvOverlay UI] Identificadores estables (target) (Opcional)
+          description: >
+            Alternativa recomendada por TvOverlay UI: escribe uno o varios Device Identifiers separados por comas
+            (ej. living_room_tv, bedroom_tv) para que no fallen si reinstalas la integración.
+          default: ""
+          selector:
+            text: {}
+        tvoverlay_icon_url:
+          name: [TvOverlay UI] URL completa de icono o imagen (Opcional)
+          description: >
+            URL externa completa (http/https) para mostrar icono en TvOverlay (no admite rutas /local/).
+          default: ""
+          selector:
+            text: {}
         android_tv_entities:
-          name: Televisores Android TV / Fire TV
+          name: [Notifications for Android TV] Entidades notify
           description: >-
-            Selecciona una o varias entidades de la integración "Notifications for Android TV / Fire TV"
-            (ej. notify.tv_salon).
+            Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
           default: []
           selector:
             entity:
@@ -240,7 +278,7 @@ blueprint:
                   domain: notify
         tv_duration:
           name: Duración en pantalla (segundos)
-          description: Cuántos segundos permanecerá visible el resumen nocturno en el televisor.
+          description: Cuántos segundos permanecerá visible el resumen nocturno en el televisor (usado en nfandroidtv).
           default: 15
           selector:
             number:
@@ -248,8 +286,8 @@ blueprint:
               max: 60
               unit_of_measurement: s
         tv_position:
-          name: Posición en pantalla
-          description: Esquina o zona del televisor donde aparecerá la notificación.
+          name: Posición en pantalla (Notifications for Android TV)
+          description: Esquina o zona del televisor donde aparecerá la notificación (en TvOverlay se configura en su entidad Select).
           default: "bottom-right"
           selector:
             select:
@@ -265,8 +303,8 @@ blueprint:
                 - label: Centro (center)
                   value: "center"
         tv_fontsize:
-          name: Tamaño de letra
-          description: Tamaño del texto en la pantalla del televisor.
+          name: Tamaño de letra (Notifications for Android TV)
+          description: Tamaño del texto en pantalla (solo para nfandroidtv).
           default: "medium"
           selector:
             select:
@@ -281,7 +319,7 @@ blueprint:
                   value: "max"
         tv_color:
           name: Color de fondo en TV
-          description: Color de la tarjeta en Android TV / Fire TV (cambia automáticamente a rojo si hay incidencias).
+          description: Color de la tarjeta (en nfandroidtv cambia automáticamente a rojo si hay incidencias).
           default: "indigo"
           selector:
             select:
@@ -301,8 +339,8 @@ blueprint:
                 - label: Rojo (red)
                   value: "red"
         tv_transparency:
-          name: Transparencia del fondo
-          description: Nivel de transparencia de la notificación sobre el vídeo.
+          name: Transparencia del fondo (Notifications for Android TV)
+          description: Nivel de transparencia de la notificación sobre el vídeo (solo para nfandroidtv).
           default: "25%"
           selector:
             select:
@@ -349,7 +387,7 @@ max: 5
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.2.0"
+  blueprint_version: "1.3.0"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
@@ -370,6 +408,10 @@ variables:
   notification_icon: !input notification_icon
   notification_icon_url: !input notification_icon_url
   notification_image_url: !input notification_image_url
+  tv_integration_type: !input tv_integration_type
+  tvoverlay_devices: !input tvoverlay_devices
+  tvoverlay_targets: !input tvoverlay_targets
+  tvoverlay_icon_url: !input tvoverlay_icon_url
   android_tv_entities: !input android_tv_entities
   tv_duration: !input tv_duration
   tv_position: !input tv_position
@@ -811,7 +853,24 @@ action:
             {% endif %}
             {{ ns.acts }}
 
-          tv_list: >-
+          # --- DESTINOS DE TELEVISIÓN ---
+          tvoverlay_dev_list: >-
+            {% if tvoverlay_devices is string and tvoverlay_devices != '' %}
+              {{ [tvoverlay_devices] }}
+            {% elif tvoverlay_devices is iterable %}
+              {{ tvoverlay_devices | list }}
+            {% else %}
+              []
+            {% endif %}
+
+          tvoverlay_target_list: >-
+            {% if tvoverlay_targets | trim != '' %}
+              {{ tvoverlay_targets.split(',') | map('trim') | reject('eq', '') | list }}
+            {% else %}
+              []
+            {% endif %}
+
+          nfandroidtv_list: >-
             {% if android_tv_entities is string and android_tv_entities != '' %}
               {{ [android_tv_entities] }}
             {% elif android_tv_entities is iterable %}
@@ -875,15 +934,54 @@ action:
                   {% endif %}
                   {{ base }}
 
-      # 4. Televisores Android TV / Fire TV (nfandroidtv)
+      # 4A. Televisores Android TV mediante TvOverlay UI (tvoverlay_ui.notify)
       - if:
           - condition: template
-            value_template: "{{ tv_list | length > 0 }}"
+            value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
+        then:
+          # Por selector visual de dispositivos
+          - repeat:
+              for_each: "{{ tvoverlay_dev_list }}"
+              sequence:
+                - action: tvoverlay_ui.notify
+                  continue_on_error: true
+                  data: >-
+                    {% set tdata = {
+                      'device_id': repeat.item,
+                      'title': report_title,
+                      'message': tv_msg
+                    } %}
+                    {% if tvoverlay_icon_url | trim != '' %}
+                      {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
+                    {% endif %}
+                    {{ tdata }}
+
+          # Por identificador estable (target) si se rellenó
+          - repeat:
+              for_each: "{{ tvoverlay_target_list }}"
+              sequence:
+                - action: tvoverlay_ui.notify
+                  continue_on_error: true
+                  data: >-
+                    {% set tdata = {
+                      'target': repeat.item,
+                      'title': report_title,
+                      'message': tv_msg
+                    } %}
+                    {% if tvoverlay_icon_url | trim != '' %}
+                      {% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}
+                    {% endif %}
+                    {{ tdata }}
+
+      # 4B. Televisores Android TV mediante Notifications for Android TV (nfandroidtv)
+      - if:
+          - condition: template
+            value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
         then:
           - action: nfandroidtv.send_message
             continue_on_error: true
             target:
-              entity_id: "{{ tv_list }}"
+              entity_id: "{{ nfandroidtv_list }}"
             data:
               title: "{{ report_title }}"
               message: "{{ tv_msg }}"
