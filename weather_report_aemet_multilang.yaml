@@ -6,7 +6,7 @@ blueprint:
     temperatura actual/mín/máx, sensación térmica, índice UV, humedad, viento (actual/mín/máx y dirección),
     previsión explícita de lluvia/nieve y alertas de Meteoalarm (incluyendo disparo automático en tiempo real).
 
-    **Version:** 1.9.2 (2026-12-13)
+    **Version:** 1.9.3 (2026-12-13)
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
   homeassistant:
@@ -219,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.9.2"
+  blueprint_version: "1.9.3"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -637,37 +637,46 @@ action:
           {{ '🚨 Meteoalarm Abisu Berria: ' ~ region_name if is_ma_urgent_trigger else ('⚠️ Abisuak eta Prezipitazioa: ' ~ region_name) }}
         {% endif %}
 
-      # --- MENSAJE MÓVIL 1: SOLO DATOS METEOROLÓGICOS ---
+      # --- MENSAJE MÓVIL 1: SOLO DATOS METEOROLÓGICOS (SALTOS DE LÍNEA REALES) ---
       mobile_weather_msg: >-
-        {% if lang == 'es' -%}
-        ☁️ Estado: {{ current_cond_text }}
-        🌡️ Ahora: {{ current_temp }}{{ unit }}{{ ' (Sensación: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else '' }}
-        📉 Mín / Máx: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}
-        💧 Humedad: {{ humidity }}%{{ ' | ☀️ UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')' if uv_value != 'N/A' else '' }}
-        💨 Viento ahora: {{ curr_wind_speed }} {{ wind_unit }} ({{ curr_wind_dir }})
-        🌬️ Viento mín / máx: {{ wind_min_speed }} ({{ min_wind_dir }}) / {{ wind_max_speed }} {{ wind_unit }} ({{ max_wind_dir }})
-        {%- elif lang == 'en' -%}
-        ☁️ Status: {{ current_cond_text }}
-        🌡️ Now: {{ current_temp }}{{ unit }}{{ ' (Feels like: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else '' }}
-        📉 Low / High: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}
-        💧 Humidity: {{ humidity }}%{{ ' | ☀️ UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')' if uv_value != 'N/A' else '' }}
-        💨 Wind now: {{ curr_wind_speed }} {{ wind_unit }} ({{ curr_wind_dir }})
-        🌬️ Wind min / max: {{ wind_min_speed }} ({{ min_wind_dir }}) / {{ wind_max_speed }} {{ wind_unit }} ({{ max_wind_dir }})
-        {%- else -%}
-        ☁️ Egoera: {{ current_cond_text }}
-        🌡️ Orain: {{ current_temp }}{{ unit }}{{ ' (Sentsazioa: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else '' }}
-        📉 Min / Max: {{ low_temp }}{{ unit }} / {{ high_temp }}{{ unit }}
-        💧 Hezetasuna: %{{ humidity }}{{ ' | ☀️ UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')' if uv_value != 'N/A' else '' }}
-        💨 Haizea orain: {{ curr_wind_speed }} {{ wind_unit }} ({{ curr_wind_dir }})
-        🌬️ Haizea min / max: {{ wind_min_speed }} ({{ min_wind_dir }}) / {{ wind_max_speed }} {{ wind_unit }} ({{ max_wind_dir }})
-        {%- endif %}
+        {% set ns = namespace(lines=[]) %}
+        {% if lang == 'es' %}
+          {% set ns.lines = [
+            '☁️ Estado: ' ~ current_cond_text,
+            '🌡️ Ahora: ' ~ current_temp ~ unit ~ (' (Sensación: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
+            '📉 Mín / Máx: ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
+            '💧 Humedad: ' ~ humidity ~ '%' ~ (' | ☀️ UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')' if uv_value != 'N/A' else ''),
+            '💨 Viento ahora: ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
+            '🌬️ Viento mín / máx: ' ~ wind_min_speed ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
+          ] %}
+        {% elif lang == 'en' %}
+          {% set ns.lines = [
+            '☁️ Status: ' ~ current_cond_text,
+            '🌡️ Now: ' ~ current_temp ~ unit ~ (' (Feels like: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
+            '📉 Low / High: ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
+            '💧 Humidity: ' ~ humidity ~ '%' ~ (' | ☀️ UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')' if uv_value != 'N/A' else ''),
+            '💨 Wind now: ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
+            '🌬️ Wind min / max: ' ~ wind_min_speed ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
+          ] %}
+        {% else %}
+          {% set ns.lines = [
+            '☁️ Egoera: ' ~ current_cond_text,
+            '🌡️ Orain: ' ~ current_temp ~ unit ~ (' (Sentsazioa: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
+            '📉 Min / Max: ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
+            '💧 Hezetasuna: %' ~ humidity ~ (' | ☀️ UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')' if uv_value != 'N/A' else ''),
+            '💨 Haizea orain: ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
+            '🌬️ Haizea min / max: ' ~ wind_min_speed ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
+          ] %}
+        {% endif %}
+        {{ ns.lines | join('
+') }}
 
-      # --- MENSAJE MÓVIL 2: SOLO ALERTAS Y PRECIPITACIÓN (CONDICIONAL) ---
+      # --- MENSAJE MÓVIL 2: SOLO ALERTAS Y PRECIPITACIÓN (SALTOS DE LÍNEA REALES) ---
       mobile_alert_msg: >-
-        {{ precip_summary }}
-        {{ meteoalarm_summary }}
+        {{ [precip_summary, meteoalarm_summary] | join('
+') }}
 
-      # --- MENSAJE PERSISTENTE HA (SALTOS EXPLÍCITOS \n PARA EVITAR COLAPSO EN YAML) ---
+      # --- MENSAJE PERSISTENTE HA (MARKDOWN CON SALTOS REALES) ---
       persistent_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
@@ -815,7 +824,8 @@ action:
             '🕒 *Eguneratua: ' ~ report_timestamp ~ ' | v' ~ blueprint_version ~ '*'
           ] %}
         {% endif %}
-        {{ ns.lines | join('\n') }}
+        {{ ns.lines | join('
+') }}
 
       resolved_icon_url: >-
         {% if notification_icon_url != '' %}
