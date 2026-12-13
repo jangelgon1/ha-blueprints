@@ -6,7 +6,7 @@ blueprint:
     temperatura actual/mín/máx, sensación térmica, índice UV, humedad, viento (actual/mín/máx y dirección),
     previsión explícita de lluvia/nieve y alertas de Meteoalarm (incluyendo disparo automático en tiempo real).
 
-    **Version:** 1.9.5 (2026-12-13)
+    **Version:** 1.9.6 (2026-12-13)
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
   homeassistant:
@@ -219,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.9.5"
+  blueprint_version: "1.9.6"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -639,6 +639,7 @@ action:
 
       # --- SEPARADORES SEGUROS PARA YAML/HTML ---
       html_br: "{{ '<' ~ 'br' ~ '>' }}"
+      nl_char: "{{ '\n' }}"
 
       # --- MENSAJE MÓVIL 1: DATOS METEOROLÓGICOS ---
       mobile_weather_msg: >-
@@ -677,7 +678,7 @@ action:
       mobile_alert_msg: >-
         {{ [precip_summary, meteoalarm_summary] | join(html_br) }}
 
-      # --- MENSAJE PERSISTENTE HA (MARKDOWN PURO CON SALTOS REALES) ---
+      # --- MENSAJE PERSISTENTE HA (MARKDOWN PURO) ---
       persistent_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
@@ -825,13 +826,11 @@ action:
             '🕒 *Eguneratua: ' ~ report_timestamp ~ ' | v' ~ blueprint_version ~ '*'
           ] %}
         {% endif %}
-        {{ ns.lines | join('
-') }}
+        {{ ns.lines | join(nl_char) }}
 
       # --- MENSAJE PERSISTENTE URGENTE METEOALARM ---
       persistent_urgent_msg: >-
-        {{ [precip_summary, '', meteoalarm_summary] | join('
-') }}
+        {{ [precip_summary, '', meteoalarm_summary] | join(nl_char) }}
 
       resolved_icon_url: >-
         {% if notification_icon_url != '' %}
