@@ -2,7 +2,7 @@
 
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5?style=for-the-badge&logo=home-assistant&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/Idiomas-ES--ES%20%7C%20EN--GB%20%7C%20EU-2EA44F?style=for-the-badge&logo=google-translate&logoColor=white)
-![Blueprints](https://img.shields.io/badge/Blueprints-4%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
+![Blueprints](https://img.shields.io/badge/Blueprints-5%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
 ![Android TV](https://img.shields.io/badge/TvOverlay%20UI%20%26%20Android%20TV-Soportado-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-blueviolet?style=for-the-badge)
 
@@ -18,6 +18,7 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 | [🚪 Notificación de Puerta / Ventana Abierta](#2--notificación-de-puerta--ventana-abierta-v220) | `v2.2.0` | Aviso multilingüe en móvil y TvOverlay UI / Android TV cuando una puerta, ventana o grupo queda abierto, con recordatorios y borrado automático al cerrar. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fcontact_sensor_left_open_multilang.yaml) |
 | [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v220) | `v2.2.0` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario en móvil y TvOverlay UI / TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
 | [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v171) | `v1.7.1` | Chequeo antes de acostarse con botones interactivos (apagar luces / armar alarma), consumo eléctrico del día y previsión de mañana en móvil y TvOverlay UI / TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
+| [🐝 Ocupación de Habitación — Wasp in a Box](#5--ocupación-de-habitación--wasp-in-a-box-v100) | `v1.0.0` | Detección real de ocupación combinando sensor de puerta y movimiento, con acciones directas y notificaciones opcionales/vigilancia en móvil y TvOverlay UI / TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml) |
 
 ---
 
@@ -146,6 +147,37 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security
 
 ---
 
+### 5. 🐝 Ocupación de Habitación — Wasp in a Box (`v1.0.0`)
+**Archivo:** `wasp_in_a_box_occupancy_multilang.yaml`
+
+[![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml)
+
+Implementa el principio **"Wasp in a Box"** (*avispa en una caja*) en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)** para detectar de forma fiable si una habitación está ocupada combinando un sensor de puerta y un sensor de movimiento/presencia. Evita que las luces se apaguen mientras permaneces quieto dentro con la puerta cerrada.
+
+#### ✨ Características principales
+* **Lógica precisa *Wasp in a Box*:**
+  * Marca la estancia como ocupada (`on`) al abrirse la puerta o detectarse movimiento.
+  * Mantiene la ocupación activa si la puerta está cerrada y hubo movimiento previo dentro de la estancia.
+  * Libera la ocupación (`off`) cuando cesa el movimiento con la puerta abierta, tras cerrarse la puerta sin movimiento posterior, o si la puerta queda abierta sin actividad tras un tiempo configurable.
+* **Acciones directas integradas:** Incluye bloques para ejecutar acciones personalizadas al ocuparse o liberarse la estancia (encender/apagar luces, climatización, escenas) sin crear automatizaciones adicionales.
+* **Notificaciones inteligentes y modo vigilancia (`ES` / `EN-GB` / `EU`):**
+  * **Modos flexibles:** Desactivadas por defecto (ideal para habitaciones de paso), solo al detectarse ocupación, o tanto al ocupar como al liberar.
+  * **Filtro opcional de alarma:** Si vinculas un panel `alarm_control_panel`, las notificaciones solo se envían cuando la alarma esté armada.
+* **Soporte dual para Android TV / Fire TV:** Compatible tanto con **TvOverlay UI** (`tvoverlay_ui.notify`, con selector visual de dispositivo o identificador estable `target` e icono URL) como con **Notifications for Android TV** (`notify.send_message`).
+
+#### 🛠️ Requisitos específicos
+* Un sensor magnético de puerta (`binary_sensor` o grupo) y un sensor de movimiento (`binary_sensor` o grupo).
+* Dos ayudantes creados en **Ajustes → Dispositivos y servicios → Ayudantes**:
+  * Un **Alternar** (`input_boolean`) para almacenar el estado de ocupación de la habitación.
+  * Una **Fecha y/u hora** (`input_datetime` con fecha y hora) para registrar el último movimiento detectado.
+
+#### 🚀 Importación manual por URL
+```text
+https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/wasp_in_a_box_occupancy_multilang.yaml
+```
+
+---
+
 ## ⚙️ Requisitos generales
 * **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts`, `calendar.get_events` y `notify.send_message`).
 * **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, botones interactivos y borrado automático.
@@ -154,6 +186,7 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security
 ---
 
 ## 📝 Historial de versiones
+* **`wasp_in_a_box_occupancy_multilang.yaml` `v1.0.0` (2026-12-13):** Nuevo plano multilingüe (*ES / EN-GB / EU*) de detección de ocupación *Wasp in a Box* con acciones directas al ocupar/liberar, filtro opcional por estado de alarma y notificaciones en móvil y **TvOverlay UI / Notifications for Android TV**.
 * **`nightly_security_energy_summary.yaml` `v1.7.1` (2026-12-13):** Soporte dual para Android TV con **TvOverlay UI** (4 datos clave separados por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales `
 `), además de botones interactivos dinámicos en móvil.
 * **`weather_report_aemet_multilang.yaml` `v2.1.0` (2026-12-13):** Añadido soporte dual para **TvOverlay UI** (resumen de 4 datos clave separado por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales).

@@ -1,0 +1,722 @@
+blueprint:
+  name: 🐝 Ocupación de Habitación — Wasp in a Box (ES / EN-GB / EU)
+  description: >-
+    **Version:** 1.0.0 (2026-12-13)
+    Detecta la ocupación real de una estancia mediante el principio "Wasp in a Box" (avispa en una caja),
+    combinando sensores de puerta y de movimiento para evitar que se apaguen las luces cuando alguien
+    permanece quieto con la puerta cerrada.
+    Incluye soporte multilingüe en Español (ES), Inglés Británico (EN-GB) y Euskera (EU),
+    notificaciones opcionales al detectarse o liberarse la ocupación (o solo con alarma armada),
+    soporte dual para televisores Android TV (TvOverlay UI y Notifications for Android TV),
+    acciones personalizadas al ocupar/liberar la estancia y compatibilidad con Blueprints Store.
+  domain: automation
+  source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/wasp_in_a_box_occupancy_multilang.yaml
+  author: Modernizado para Home Assistant (ES / EN-GB / EU)
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
+      input:
+        language:
+          name: Idioma de las notificaciones
+          description: Selecciona el idioma en el que se enviarán el título y los mensajes.
+          default: "es"
+          selector:
+            select:
+              options:
+                - label: Español (España)
+                  value: "es"
+                - label: English (UK)
+                  value: "en"
+                - label: Euskara
+                  value: "eu"
+
+    sensors_section:
+      name: 🚪 Sensores y Ayudantes (Wasp in a Box)
+      icon: mdi:motion-sensor
+      input:
+        room_name:
+          name: Nombre de la estancia (Opcional)
+          description: >
+            Nombre de la habitación o zona para los mensajes (ej. "Salón", "Despacho", "Baño").
+            Si se deja vacío, usará el nombre del ayudante de ocupación.
+          default: ""
+          selector:
+            text: {}
+        door_sensor:
+          name: Sensor o grupo de sensores de puerta
+          description: Sensor magnético de puerta (`binary_sensor`) o grupo que delimita la estancia.
+          selector:
+            entity:
+              filter:
+                - domain: binary_sensor
+                - domain: input_boolean
+        motion_sensor:
+          name: Sensor o grupo de sensores de movimiento / presencia
+          description: Sensor PIR o radar (`binary_sensor`) o grupo dentro de la estancia.
+          selector:
+            entity:
+              filter:
+                - domain: binary_sensor
+                - domain: input_boolean
+        occupancy_helper:
+          name: Ayudante de Ocupación (input_boolean)
+          description: Interruptor virtual que reflejará si la habitación está ocupada (`on`) o libre (`off`).
+          selector:
+            entity:
+              domain: input_boolean
+              multiple: false
+        last_motion_helper:
+          name: Ayudante de Último Movimiento (input_datetime)
+          description: Entidad de fecha y hora que registra cuándo se detectó movimiento por última vez.
+          selector:
+            entity:
+              domain: input_datetime
+              multiple: false
+
+    timings_section:
+      name: ⏱️ Tiempos y Retardos de Detección
+      icon: mdi:timer-cog-outline
+      collapsed: true
+      input:
+        motion_sensor_turn_off_delay:
+          name: Retardo tras dejar de detectar movimiento (segundos)
+          description: Tiempo sin movimiento antes de marcar la estancia como libre si la puerta está abierta.
+          default: 5
+          selector:
+            number:
+              mode: box
+              min: 0
+              max: 3600
+              unit_of_measurement: s
+              step: 1
+        door_sensor_turn_off_delay:
+          name: Retardo si la puerta se queda abierta sin movimiento (segundos)
+          description: >
+            Libera la ocupación automáticamente si la puerta se abrió y quedó abierta sin registrarse
+            movimiento durante este tiempo.
+          default: 15
+          selector:
+            number:
+              mode: box
+              min: 0
+              max: 3600
+              unit_of_measurement: s
+              step: 1
+        motion_sensor_delay:
+          name: Tiempo de enfriamiento / cooldown del sensor PIR (segundos)
+          description: >
+            Tiempo que tarda el sensor de movimiento en volver a `off` tras detectar presencia (-1 = desactivado).
+            Recomendado añadir 2 segundos extra al tiempo real de enfriamiento de tu PIR para evitar falsos positivos.
+          default: -1
+          selector:
+            number:
+              mode: box
+              min: -1
+              max: 3600
+              unit_of_measurement: s
+              step: 1
+
+    notify_section:
+      name: 📲 Notificaciones Opcionales en Móvil y Escritorio
+      icon: mdi:cellphone-message
+      collapsed: true
+      input:
+        notify_mode:
+          name: Cuándo enviar notificaciones
+          description: >
+            Por defecto viene desactivado para no generar ruido en habitaciones de paso, o puedes activarlo
+            para vigilancia (por ejemplo, avisar solo cuando la alarma esté armada).
+          default: "disabled"
+          selector:
+            select:
+              options:
+                - label: Desactivadas (solo actualizar ayudante y ejecutar acciones)
+                  value: "disabled"
+                - label: Solo al detectarse ocupación (Útil para vigilancia / seguridad)
+                  value: "occupied_only"
+                - label: Al detectarse ocupación y al quedar libre
+                  value: "both"
+        alarm_entity:
+          name: Panel de Alarma como condición (Opcional)
+          description: >
+            Si seleccionas un panel de alarma (`alarm_control_panel`), las notificaciones solo se enviarán
+            cuando la alarma NO esté desarmada (`disarmed`). Déjalo vacío para notificar siempre según el modo elegido.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: alarm_control_panel
+        enable_persistent:
+          name: Crear notificación persistente en Home Assistant
+          description: Muestra el cambio de ocupación en el panel lateral de Home Assistant.
+          default: false
+          selector:
+            boolean: {}
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: Selecciona uno o varios teléfonos/tablets con la app oficial instalada.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
+        custom_notify_service:
+          name: Servicio de notificación adicional (Opcional)
+          description: Servicio extra opcional (ej. `notify.familia` o Telegram).
+          default: ""
+          selector:
+            text: {}
+        notification_icon:
+          name: Icono de barra de estado (Android)
+          description: Icono Material Design superior de la notificación.
+          default: "mdi:home-account"
+          selector:
+            icon: {}
+        notification_color:
+          name: Color de notificación (Android)
+          description: Color del icono y acento en Android.
+          default: "blue"
+          selector:
+            select:
+              options:
+                - label: Azul (blue)
+                  value: "blue"
+                - label: Rojo (red)
+                  value: "red"
+                - label: Naranja (orange)
+                  value: "orange"
+                - label: Verde (green)
+                  value: "green"
+                - label: Morado (purple)
+                  value: "purple"
+        dashboard_path:
+          name: Ruta al pulsar la notificación
+          description: Vista de Home Assistant que se abrirá al tocar el aviso (ej. `/lovelace/0`).
+          default: "/lovelace/0"
+          selector:
+            text: {}
+
+    tv_section:
+      name: 📺 Televisores Android TV / Fire TV (TvOverlay UI / Notifications)
+      icon: mdi:television
+      collapsed: true
+      input:
+        tv_integration_type:
+          name: Integración de Android TV a utilizar
+          description: >
+            Elige entre "TvOverlay UI" (tvoverlay_ui) o "Notifications for Android TV / Fire TV" (nfandroidtv).
+          default: "tvoverlay_ui"
+          selector:
+            select:
+              options:
+                - label: TvOverlay UI (tvoverlay_ui)
+                  value: "tvoverlay_ui"
+                - label: Notifications for Android TV / Fire TV (nfandroidtv)
+                  value: "nfandroidtv"
+        tvoverlay_devices:
+          name: "[TvOverlay UI] Dispositivos Android TV"
+          description: Selecciona uno o varios televisores configurados en la integración TvOverlay UI.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: tvoverlay_ui
+        tvoverlay_targets:
+          name: "[TvOverlay UI] Identificadores estables (target) (Opcional)"
+          description: >
+            Alternativa recomendada por TvOverlay UI: escribe uno o varios Device Identifiers separados por comas
+            (ej. living_room_tv, bedroom_tv).
+          default: ""
+          selector:
+            text: {}
+        tvoverlay_icon_url:
+          name: "[TvOverlay UI] URL completa de icono o imagen (Opcional)"
+          description: URL externa completa (http/https) para mostrar icono en TvOverlay (no admite rutas /local/).
+          default: ""
+          selector:
+            text: {}
+        android_tv_entities:
+          name: "[Notifications for Android TV] Entidades notify"
+          description: Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: nfandroidtv
+                  domain: notify
+
+    actions_section:
+      name: ⚙️ Acciones Personalizadas al Ocupar / Liberar
+      icon: mdi:flash-outline
+      collapsed: true
+      input:
+        custom_action_occupied:
+          name: Acciones al detectarse ocupación
+          description: Acciones que se ejecutarán cuando la estancia pase a ocupada (ej. encender luces).
+          default: []
+          selector:
+            action: {}
+        custom_action_clear:
+          name: Acciones al quedar libre la estancia
+          description: Acciones que se ejecutarán cuando la estancia pase a libre (ej. apagar luces).
+          default: []
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+variables:
+  blueprint_version: "1.0.0"
+  lang: !input language
+  room_name: !input room_name
+  door_sensor: !input door_sensor
+  motion_sensor: !input motion_sensor
+  occupancy_helper: !input occupancy_helper
+  last_motion_helper: !input last_motion_helper
+  motion_sensor_delay: !input motion_sensor_delay
+  notify_mode: !input notify_mode
+  alarm_entity: !input alarm_entity
+  enable_persistent: !input enable_persistent
+  notify_devices: !input notify_devices
+  custom_notify_service: !input custom_notify_service
+  notification_icon: !input notification_icon
+  notification_color: !input notification_color
+  dashboard_path: !input dashboard_path
+  tv_integration_type: !input tv_integration_type
+  tvoverlay_devices: !input tvoverlay_devices
+  tvoverlay_targets: !input tvoverlay_targets
+  tvoverlay_icon_url: !input tvoverlay_icon_url
+  android_tv_entities: !input android_tv_entities
+
+trigger:
+  - trigger: state
+    entity_id: !input motion_sensor
+    from: "off"
+    to: "on"
+    id: motion
+  - trigger: state
+    entity_id: !input door_sensor
+    from: "off"
+    to: "on"
+    id: door_opened
+  - trigger: state
+    entity_id: !input door_sensor
+    from: "on"
+    to: "off"
+    id: door_closed
+  - trigger: state
+    entity_id: !input motion_sensor
+    from: "on"
+    to: "off"
+    for: !input motion_sensor_turn_off_delay
+    id: clear
+  - trigger: state
+    entity_id: !input door_sensor
+    to: "on"
+    for: !input door_sensor_turn_off_delay
+    id: door_left_open
+
+condition: []
+
+action:
+  - variables:
+      crlf_str: "{{ '%c%c' | format(13, 10) }}"
+      display_room: >-
+        {% if room_name | trim != '' %}
+          {{ room_name }}
+        {% else %}
+          {{ state_attr(occupancy_helper, 'friendly_name') | default(occupancy_helper, true) }}
+        {% endif %}
+      alarm_condition_ok: >-
+        {% if alarm_entity is string and alarm_entity != '' %}
+          {{ states(alarm_entity) not in ['disarmed', 'unknown', 'unavailable', 'none'] }}
+        {% else %}
+          true
+        {% endif %}
+      tvoverlay_dev_list: >-
+        {% if tvoverlay_devices is string and tvoverlay_devices != '' %}
+          {{ [tvoverlay_devices] }}
+        {% elif tvoverlay_devices is iterable %}
+          {{ tvoverlay_devices | list }}
+        {% else %}
+          []
+        {% endif %}
+      tvoverlay_target_list: >-
+        {% if tvoverlay_targets | trim != '' %}
+          {{ tvoverlay_targets.split(',') | map('trim') | reject('eq', '') | list }}
+        {% else %}
+          []
+        {% endif %}
+      nfandroidtv_list: >-
+        {% if android_tv_entities is string and android_tv_entities != '' %}
+          {{ [android_tv_entities] }}
+        {% elif android_tv_entities is iterable %}
+          {{ android_tv_entities | list }}
+        {% else %}
+          []
+        {% endif %}
+      event_time: "{{ now().strftime('%H:%M') }}"
+
+  - choose:
+      # CASO 1: Se detecta movimiento
+      - conditions:
+          - condition: trigger
+            id: motion
+        sequence:
+          - action: input_datetime.set_datetime
+            data:
+              timestamp: "{{ as_timestamp(now()) }}"
+            target:
+              entity_id: !input last_motion_helper
+          - if:
+              - condition: state
+                entity_id: !input occupancy_helper
+                state: "off"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input occupancy_helper
+              - variables:
+                  occ_title: >-
+                    {% if lang == 'es' %}🐝 Ocupación detectada: {{ display_room }}
+                    {% elif lang == 'eu' %}🐝 Okupazioa antzemanda: {{ display_room }}
+                    {% else %}🐝 Occupancy detected: {{ display_room }}{% endif %}
+                  occ_msg: >-
+                    {% if lang == 'es' %}📍 Movimiento detectado en {{ display_room }} a las {{ event_time }}.
+                    {% elif lang == 'eu' %}📍 Mugimendua antzeman da ({{ display_room }}) {{ event_time }}(e)tan.
+                    {% else %}📍 Motion detected in {{ display_room }} at {{ event_time }}.{% endif %}
+              - parallel:
+                  - choose: []
+                    default: !input custom_action_occupied
+                  - if:
+                      - condition: template
+                        value_template: "{{ notify_mode in ['occupied_only', 'both'] and alarm_condition_ok }}"
+                    then:
+                      - parallel:
+                          - if:
+                              - condition: template
+                                value_template: "{{ enable_persistent }}"
+                            then:
+                              - action: persistent_notification.create
+                                data:
+                                  notification_id: "{{ ('occupancy_' ~ occupancy_helper) | slugify }}"
+                                  title: "{{ occ_title }}"
+                                  message: "{{ occ_msg }}"
+                          - repeat:
+                              for_each: "{{ notify_devices }}"
+                              sequence:
+                                - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                                  continue_on_error: true
+                                  data:
+                                    title: "{{ occ_title }}"
+                                    message: "{{ occ_msg }}"
+                                    data:
+                                      tag: "{{ ('occupancy_' ~ occupancy_helper) | slugify }}"
+                                      color: "{{ notification_color }}"
+                                      notification_icon: "{{ notification_icon }}"
+                                      clickAction: "{{ dashboard_path }}"
+                                      url: "{{ dashboard_path }}"
+                          - if:
+                              - condition: template
+                                value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
+                            then:
+                              - repeat:
+                                  for_each: "{{ tvoverlay_dev_list }}"
+                                  sequence:
+                                    - action: tvoverlay_ui.notify
+                                      continue_on_error: true
+                                      data: >-
+                                        {% set tdata = {'device_id': repeat.item, 'title': occ_title, 'message': occ_msg} %}
+                                        {% if tvoverlay_icon_url | trim != '' %}{% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}{% endif %}
+                                        {{ tdata }}
+                              - repeat:
+                                  for_each: "{{ tvoverlay_target_list }}"
+                                  sequence:
+                                    - action: tvoverlay_ui.notify
+                                      continue_on_error: true
+                                      data: >-
+                                        {% set tdata = {'target': repeat.item, 'title': occ_title, 'message': occ_msg} %}
+                                        {% if tvoverlay_icon_url | trim != '' %}{% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}{% endif %}
+                                        {{ tdata }}
+                          - if:
+                              - condition: template
+                                value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+                            then:
+                              - repeat:
+                                  for_each: "{{ nfandroidtv_list }}"
+                                  sequence:
+                                    - action: notify.send_message
+                                      continue_on_error: true
+                                      target:
+                                        entity_id: "{{ repeat.item }}"
+                                      data:
+                                        title: "{{ occ_title }}"
+                                        message: "{{ occ_msg }}"
+                          - if:
+                              - condition: template
+                                value_template: "{{ custom_notify_service | trim != '' }}"
+                            then:
+                              - action: "{{ custom_notify_service }}"
+                                continue_on_error: true
+                                data:
+                                  title: "{{ occ_title }}"
+                                  message: "{{ occ_msg }}"
+
+      # CASO 2: Se abre la puerta
+      - conditions:
+          - condition: trigger
+            id: door_opened
+        sequence:
+          - if:
+              - condition: state
+                entity_id: !input occupancy_helper
+                state: "off"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input occupancy_helper
+              - variables:
+                  occ_title: >-
+                    {% if lang == 'es' %}🚪 Estancia ocupada: {{ display_room }}
+                    {% elif lang == 'eu' %}🚪 Gela okupatuta: {{ display_room }}
+                    {% else %}🚪 Room occupied: {{ display_room }}{% endif %}
+                  occ_msg: >-
+                    {% if lang == 'es' %}🚪 Puerta abierta en {{ display_room }} a las {{ event_time }}.
+                    {% elif lang == 'eu' %}🚪 Atea ireki da ({{ display_room }}) {{ event_time }}(e)tan.
+                    {% else %}🚪 Door opened in {{ display_room }} at {{ event_time }}.{% endif %}
+              - parallel:
+                  - choose: []
+                    default: !input custom_action_occupied
+                  - if:
+                      - condition: template
+                        value_template: "{{ notify_mode in ['occupied_only', 'both'] and alarm_condition_ok }}"
+                    then:
+                      - parallel:
+                          - if:
+                              - condition: template
+                                value_template: "{{ enable_persistent }}"
+                            then:
+                              - action: persistent_notification.create
+                                data:
+                                  notification_id: "{{ ('occupancy_' ~ occupancy_helper) | slugify }}"
+                                  title: "{{ occ_title }}"
+                                  message: "{{ occ_msg }}"
+                          - repeat:
+                              for_each: "{{ notify_devices }}"
+                              sequence:
+                                - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                                  continue_on_error: true
+                                  data:
+                                    title: "{{ occ_title }}"
+                                    message: "{{ occ_msg }}"
+                                    data:
+                                      tag: "{{ ('occupancy_' ~ occupancy_helper) | slugify }}"
+                                      color: "{{ notification_color }}"
+                                      notification_icon: "{{ notification_icon }}"
+                                      clickAction: "{{ dashboard_path }}"
+                                      url: "{{ dashboard_path }}"
+                          - if:
+                              - condition: template
+                                value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
+                            then:
+                              - repeat:
+                                  for_each: "{{ tvoverlay_dev_list }}"
+                                  sequence:
+                                    - action: tvoverlay_ui.notify
+                                      continue_on_error: true
+                                      data: >-
+                                        {% set tdata = {'device_id': repeat.item, 'title': occ_title, 'message': occ_msg} %}
+                                        {% if tvoverlay_icon_url | trim != '' %}{% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}{% endif %}
+                                        {{ tdata }}
+                              - repeat:
+                                  for_each: "{{ tvoverlay_target_list }}"
+                                  sequence:
+                                    - action: tvoverlay_ui.notify
+                                      continue_on_error: true
+                                      data: >-
+                                        {% set tdata = {'target': repeat.item, 'title': occ_title, 'message': occ_msg} %}
+                                        {% if tvoverlay_icon_url | trim != '' %}{% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}{% endif %}
+                                        {{ tdata }}
+                          - if:
+                              - condition: template
+                                value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+                            then:
+                              - repeat:
+                                  for_each: "{{ nfandroidtv_list }}"
+                                  sequence:
+                                    - action: notify.send_message
+                                      continue_on_error: true
+                                      target:
+                                        entity_id: "{{ repeat.item }}"
+                                      data:
+                                        title: "{{ occ_title }}"
+                                        message: "{{ occ_msg }}"
+                          - if:
+                              - condition: template
+                                value_template: "{{ custom_notify_service | trim != '' }}"
+                            then:
+                              - action: "{{ custom_notify_service }}"
+                                continue_on_error: true
+                                data:
+                                  title: "{{ occ_title }}"
+                                  message: "{{ occ_msg }}"
+
+      # CASO 3: Se libera la ocupación (lógica Wasp in a Box intacta)
+      - conditions:
+          - condition: state
+            entity_id: !input occupancy_helper
+            state: "on"
+          - condition: or
+            conditions:
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: clear
+                  - condition: or
+                    conditions:
+                      - condition: state
+                        entity_id: !input door_sensor
+                        state: "on"
+                      - condition: state
+                        entity_id: !input door_sensor
+                        state: "unavailable"
+                      - condition: state
+                        entity_id: !input door_sensor
+                        state: "unknown"
+                      - condition: template
+                        value_template: >-
+                          {{
+                            is_state(door_sensor, 'off')
+                            and (
+                              states[door_sensor].last_changed > as_local(as_datetime(states(last_motion_helper)))
+                              and (
+                                motion_sensor_delay == -1
+                                or (
+                                  motion_sensor_delay > -1
+                                  and states[door_sensor].last_changed >= states[motion_sensor].last_changed - timedelta(seconds=motion_sensor_delay)
+                                )
+                              )
+                            )
+                          }}
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: door_closed
+                  - condition: state
+                    entity_id: !input motion_sensor
+                    state: "off"
+                  - condition: template
+                    value_template: >-
+                      {{
+                        states[door_sensor].last_changed > as_local(as_datetime(states(last_motion_helper)))
+                      }}
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: door_left_open
+                  - condition: state
+                    entity_id: !input motion_sensor
+                    state: "off"
+                  - condition: template
+                    value_template: >-
+                      {{
+                        states[door_sensor].last_changed > as_local(as_datetime(states(last_motion_helper)))
+                      }}
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input occupancy_helper
+          - variables:
+              clear_title: >-
+                {% if lang == 'es' %}✅ Estancia libre: {{ display_room }}
+                {% elif lang == 'eu' %}✅ Gela libre: {{ display_room }}
+                {% else %}✅ Room clear: {{ display_room }}{% endif %}
+              clear_msg: >-
+                {% if lang == 'es' %}🟢 {{ display_room }} ha quedado libre a las {{ event_time }}.
+                {% elif lang == 'eu' %}🟢 {{ display_room }} libre geratu da {{ event_time }}(e)tan.
+                {% else %}🟢 {{ display_room }} is now clear at {{ event_time }}.{% endif %}
+          - parallel:
+              - choose: []
+                default: !input custom_action_clear
+              - if:
+                  - condition: template
+                    value_template: "{{ notify_mode == 'both' and alarm_condition_ok }}"
+                then:
+                  - parallel:
+                      - if:
+                          - condition: template
+                            value_template: "{{ enable_persistent }}"
+                        then:
+                          - action: persistent_notification.create
+                            data:
+                              notification_id: "{{ ('occupancy_' ~ occupancy_helper) | slugify }}"
+                              title: "{{ clear_title }}"
+                              message: "{{ clear_msg }}"
+                      - repeat:
+                          for_each: "{{ notify_devices }}"
+                          sequence:
+                            - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                              continue_on_error: true
+                              data:
+                                title: "{{ clear_title }}"
+                                message: "{{ clear_msg }}"
+                                data:
+                                  tag: "{{ ('occupancy_' ~ occupancy_helper) | slugify }}"
+                                  color: "green"
+                                  notification_icon: "{{ notification_icon }}"
+                                  clickAction: "{{ dashboard_path }}"
+                                  url: "{{ dashboard_path }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
+                        then:
+                          - repeat:
+                              for_each: "{{ tvoverlay_dev_list }}"
+                              sequence:
+                                - action: tvoverlay_ui.notify
+                                  continue_on_error: true
+                                  data: >-
+                                    {% set tdata = {'device_id': repeat.item, 'title': clear_title, 'message': clear_msg} %}
+                                    {% if tvoverlay_icon_url | trim != '' %}{% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}{% endif %}
+                                    {{ tdata }}
+                          - repeat:
+                              for_each: "{{ tvoverlay_target_list }}"
+                              sequence:
+                                - action: tvoverlay_ui.notify
+                                  continue_on_error: true
+                                  data: >-
+                                    {% set tdata = {'target': repeat.item, 'title': clear_title, 'message': clear_msg} %}
+                                    {% if tvoverlay_icon_url | trim != '' %}{% set tdata = dict(tdata, icon=tvoverlay_icon_url) %}{% endif %}
+                                    {{ tdata }}
+                      - if:
+                          - condition: template
+                            value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+                        then:
+                          - repeat:
+                              for_each: "{{ nfandroidtv_list }}"
+                              sequence:
+                                - action: notify.send_message
+                                  continue_on_error: true
+                                  target:
+                                    entity_id: "{{ repeat.item }}"
+                                  data:
+                                    title: "{{ clear_title }}"
+                                    message: "{{ clear_msg }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ custom_notify_service | trim != '' }}"
+                        then:
+                          - action: "{{ custom_notify_service }}"
+                            continue_on_error: true
+                            data:
+                              title: "{{ clear_title }}"
+                              message: "{{ clear_msg }}"
+  default: []
