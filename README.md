@@ -26,17 +26,31 @@ Genera informes meteorológicos diarios y alertas urgentes en tiempo real combin
 * **Múltiples disparadores:** Hora programada, etiqueta NFC, interruptor auxiliar (`input_boolean`) o cambio de estado/titular en Meteoalarm.
 
 #### 🚀 Importación rápida en Home Assistant
-Pega la siguiente URL en **Ajustes → Automatizaciones y escenas → Planos → Importar plano**:
-
 ```text
 https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
 ```
 
-*(Si ya lo tenías importado anteriormente y quieres forzar la descarga de la última versión sin caché, añade `?v=198` al final de la URL).*
+---
+
+### 2. 🚪 Notificación de Puerta / Ventana Abierta (`v2.0.0`)
+**Archivo:** `contact_sensor_left_open_multilang.yaml`
+
+Notifica cuando una puerta, ventana, frigorífico o sensor de contacto permanece abierto durante un tiempo configurable, eliminando automáticamente el aviso al cerrarse.
+
+#### ✨ Características principales
+* **Soporte multilingüe nativo:** Mensajes dinámicos en Español (`es`), Inglés Británico (`en`) y Euskera (`eu`), incluyendo cálculo de minutos transcurridos en recordatorios repetidos.
+* **Soporte para grupos de sensores:** Enumera automáticamente las entidades abiertas dentro de un grupo (`binary_sensor` group) con la conjunción propia de cada idioma (`y`, `&`, `eta`).
+* **Borrado automático al cerrar:** Retira la notificación del teléfono (y del panel persistente de Home Assistant si está activado) tras cerrarse el sensor.
+* **Configuración visual moderna:** Selector directo de dispositivos móviles, secciones colapsables, iconos MDI, colores en Android, niveles de interrupción en iOS y acciones personalizadas al abrir o cerrar.
+
+#### 🚀 Importación rápida en Home Assistant
+```text
+https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/contact_sensor_left_open_multilang.yaml
+```
 
 ---
 
-### 2. 🤖 Agente Diario IA Multilingüe (`daily_ai_agent_multilang.yaml`)
+### 3. 🤖 Agente Diario IA Multilingüe (`daily_ai_agent_multilang.yaml`)
 **Archivo:** `daily_ai_agent_multilang.yaml`
 
 Automatización para generar resúmenes diarios personalizados mediante agentes de conversación / IA en Home Assistant con soporte multilingüe.
@@ -49,13 +63,12 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_m
 ---
 
 ## 🛠️ Requisitos recomendados
-* **Home Assistant:** Versión `2024.12.0` o superior (necesario para `weather.get_forecasts`).
-* **Integración AEMET OpenData** configurada en Home Assistant.
-* **Integración Meteoalarm** *(opcional, recomendada para avisos meteorológicos oficiales)*.
-* **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con botones de acción e imágenes.
+* **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables y `weather.get_forecasts`).
+* **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, acciones y borrado automático.
+* **Integración AEMET OpenData** *(requerida para `weather_report_aemet_multilang.yaml`)* y **Meteoalarm** *(opcional para avisos oficiales)*.
 
 ---
 
-## 📝 Historial de versiones (`weather_report_aemet_multilang.yaml`)
-* **`v1.9.8` (2026-12-13):** Corregidos los saltos de línea en la notificación persistente del panel web/escritorio de Home Assistant usando separadores HTML seguros (`md_br`), manteniendo el formato móvil y evitando errores de escape YAML.
-* **`v1.9.5` – `v1.9.7`:** Separación de notificaciones móviles en parte diario y alertas/precipitación, disparo urgente por cambios en Meteoalarm y optimización de saltos de línea para Android/iOS.
+## 📝 Historial de versiones
+* **`contact_sensor_left_open_multilang.yaml` `v2.0.0` (2026-12-13):** Versión inicial modernizada con soporte multilingüe (`es`, `en`, `eu`), selector visual de dispositivos móviles, secciones colapsables, soporte de notificaciones persistentes en escritorio y borrado automático al cerrar.
+* **`weather_report_aemet_multilang.yaml` `v1.9.8` (2026-12-13):** Corregidos los saltos de línea en la notificación persistente del panel web/escritorio de Home Assistant usando separadores HTML seguros (`md_br`), manteniendo el formato móvil y evitando errores de escape YAML.
