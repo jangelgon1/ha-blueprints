@@ -6,7 +6,7 @@ blueprint:
     temperatura actual/mín/máx, sensación térmica, índice UV, humedad, viento (actual/mín/máx y dirección),
     previsión explícita de lluvia/nieve y alertas de Meteoalarm (incluyendo disparo automático en tiempo real).
 
-    **Version:** 1.9.7 (2026-12-13)
+    **Version:** 1.9.8 (2026-12-13)
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/weather_report_aemet_multilang.yaml
   homeassistant:
@@ -219,7 +219,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "1.9.7"
+  blueprint_version: "1.9.8"
   lang: !input language
   weather_entity: !input weather_entity
   custom_location_name: !input custom_location_name
@@ -637,9 +637,9 @@ action:
           {{ '🚨 Meteoalarm Abisu Berria: ' ~ region_name if is_ma_urgent_trigger else ('⚠️ Abisuak eta Prezipitazioa: ' ~ region_name) }}
         {% endif %}
 
-      # --- SEPARADORES SEGUROS (SIN ESCAPES NI ETIQUETAS LITERALES) ---
+      # --- SEPARADORES SEGUROS ---
       html_br: "{{ '<' ~ 'br' ~ '>' }}"
-      real_nl: "{{ '%c' | format(10) }}"
+      md_br: "{{ '  ' ~ '<' ~ 'br' ~ '>' }}"
 
       # --- MENSAJE MÓVIL 1: DATOS METEOROLÓGICOS ---
       mobile_weather_msg: >-
@@ -678,51 +678,46 @@ action:
       mobile_alert_msg: >-
         {{ [precip_summary, meteoalarm_summary] | join(html_br) }}
 
-      # --- MENSAJE PERSISTENTE HA (MARKDOWN CON SALTOS REALES ASCII 10) ---
+      # --- MENSAJE PERSISTENTE HA (SALTOS HTML SEGUROS PARA MARKDOWN DE HA) ---
       persistent_msg: >-
         {% set ns = namespace(lines=[]) %}
         {% if lang == 'es' %}
           {% set ns.lines = ns.lines + [
-            '### 📍 Ubicación: **' ~ region_name ~ '**',
+            '📍 **Ubicación:** ' ~ region_name,
             '',
             '**📊 DATOS METEOROLÓGICOS**',
-            '',
-            '- Estado actual: ' ~ current_cond_text,
-            '- Temperatura ahora: ' ~ current_temp ~ unit ~ (' (Sensación térmica: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
-            '- Mínima / Máxima: ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
-            '- Humedad: ' ~ humidity ~ '%'
+            '• **Estado actual:** ' ~ current_cond_text,
+            '• **Temperatura ahora:** ' ~ current_temp ~ unit ~ (' (Sensación térmica: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
+            '• **Mínima / Máxima:** ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
+            '• **Humedad:** ' ~ humidity ~ '%'
           ] %}
           {% if uv_value != 'N/A' %}
-            {% set ns.lines = ns.lines + ['- Índice UV: ' ~ uv_value ~ ' (' ~ uv_level ~ ')'] %}
+            {% set ns.lines = ns.lines + ['• **Índice UV:** ' ~ uv_value ~ ' (' ~ uv_level ~ ')'] %}
           {% endif %}
           {% set ns.lines = ns.lines + [
-            '- Viento ahora: ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
-            '- Viento mín / máx hoy: ' ~ wind_min_speed ~ ' ' ~ wind_unit ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
+            '• **Viento ahora:** ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
+            '• **Viento mín / máx hoy:** ' ~ wind_min_speed ~ ' ' ~ wind_unit ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
           ] %}
           {% if has_alerts_or_precip %}
             {% set ns.lines = ns.lines + [
               '',
-              '---',
-              '',
               '**⚠️ ALERTAS Y PRECIPITACIÓN**',
-              '',
-              '- ' ~ precip_summary
+              '• ' ~ precip_summary
             ] %}
             {% if meteoalarm_active %}
-              {% set ns.lines = ns.lines + ['- ' ~ meteoalarm_summary] %}
+              {% set ns.lines = ns.lines + ['• ' ~ meteoalarm_summary] %}
             {% endif %}
           {% endif %}
           {% if dashboard_path != '' or external_url != '' %}
             {% set ns.lines = ns.lines + [
               '',
-              '**🔗 Más detalles:**',
-              ''
+              '**🔗 Más detalles:**'
             ] %}
             {% if dashboard_path != '' %}
-              {% set ns.lines = ns.lines + ['- Abrir [Panel de Home Assistant](' ~ dashboard_path ~ ')'] %}
+              {% set ns.lines = ns.lines + ['• Abrir [Panel de Home Assistant](' ~ dashboard_path ~ ')'] %}
             {% endif %}
             {% if external_url != '' %}
-              {% set ns.lines = ns.lines + ['- Ver [Pronóstico AEMET](' ~ external_url ~ ')'] %}
+              {% set ns.lines = ns.lines + ['• Ver [Pronóstico AEMET](' ~ external_url ~ ')'] %}
             {% endif %}
           {% endif %}
           {% set ns.lines = ns.lines + [
@@ -731,46 +726,41 @@ action:
           ] %}
         {% elif lang == 'en' %}
           {% set ns.lines = ns.lines + [
-            '### 📍 Location: **' ~ region_name ~ '**',
+            '📍 **Location:** ' ~ region_name,
             '',
             '**📊 WEATHER DATA**',
-            '',
-            '- Current status: ' ~ current_cond_text,
-            '- Temperature now: ' ~ current_temp ~ unit ~ (' (Feels like: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
-            '- Low / High: ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
-            '- Humidity: ' ~ humidity ~ '%'
+            '• **Current status:** ' ~ current_cond_text,
+            '• **Temperature now:** ' ~ current_temp ~ unit ~ (' (Feels like: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
+            '• **Low / High:** ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
+            '• **Humidity:** ' ~ humidity ~ '%'
           ] %}
           {% if uv_value != 'N/A' %}
-            {% set ns.lines = ns.lines + ['- UV Index: ' ~ uv_value ~ ' (' ~ uv_level ~ ')'] %}
+            {% set ns.lines = ns.lines + ['• **UV Index:** ' ~ uv_value ~ ' (' ~ uv_level ~ ')'] %}
           {% endif %}
           {% set ns.lines = ns.lines + [
-            '- Wind now: ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
-            '- Wind min / max today: ' ~ wind_min_speed ~ ' ' ~ wind_unit ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
+            '• **Wind now:** ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
+            '• **Wind min / max today:** ' ~ wind_min_speed ~ ' ' ~ wind_unit ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
           ] %}
           {% if has_alerts_or_precip %}
             {% set ns.lines = ns.lines + [
               '',
-              '---',
-              '',
               '**⚠️ WARNINGS & PRECIPITATION**',
-              '',
-              '- ' ~ precip_summary
+              '• ' ~ precip_summary
             ] %}
             {% if meteoalarm_active %}
-              {% set ns.lines = ns.lines + ['- ' ~ meteoalarm_summary] %}
+              {% set ns.lines = ns.lines + ['• ' ~ meteoalarm_summary] %}
             {% endif %}
           {% endif %}
           {% if dashboard_path != '' or external_url != '' %}
             {% set ns.lines = ns.lines + [
               '',
-              '**🔗 More details:**',
-              ''
+              '**🔗 More details:**'
             ] %}
             {% if dashboard_path != '' %}
-              {% set ns.lines = ns.lines + ['- Open [Home Assistant Dashboard](' ~ dashboard_path ~ ')'] %}
+              {% set ns.lines = ns.lines + ['• Open [Home Assistant Dashboard](' ~ dashboard_path ~ ')'] %}
             {% endif %}
             {% if external_url != '' %}
-              {% set ns.lines = ns.lines + ['- View [AEMET Forecast](' ~ external_url ~ ')'] %}
+              {% set ns.lines = ns.lines + ['• View [AEMET Forecast](' ~ external_url ~ ')'] %}
             {% endif %}
           {% endif %}
           {% set ns.lines = ns.lines + [
@@ -779,46 +769,41 @@ action:
           ] %}
         {% else %}
           {% set ns.lines = ns.lines + [
-            '### 📍 Kokapena: **' ~ region_name ~ '**',
+            '📍 **Kokapena:** ' ~ region_name,
             '',
             '**📊 DATU METEOROLOGIKOAK**',
-            '',
-            '- Oraingo egoera: ' ~ current_cond_text,
-            '- Tenperatura orain: ' ~ current_temp ~ unit ~ (' (Sentsazio termikoa: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
-            '- Minimoa / Maximoa: ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
-            '- Hezetasuna: %' ~ humidity
+            '• **Oraingo egoera:** ' ~ current_cond_text,
+            '• **Tenperatura orain:** ' ~ current_temp ~ unit ~ (' (Sentsazio termikoa: ' ~ apparent_temp ~ unit ~ ')' if apparent_temp != 'N/A' else ''),
+            '• **Minimoa / Maximoa:** ' ~ low_temp ~ unit ~ ' / ' ~ high_temp ~ unit,
+            '• **Hezetasuna:** %' ~ humidity
           ] %}
           {% if uv_value != 'N/A' %}
-            {% set ns.lines = ns.lines + ['- UV Indizea: ' ~ uv_value ~ ' (' ~ uv_level ~ ')'] %}
+            {% set ns.lines = ns.lines + ['• **UV Indizea:** ' ~ uv_value ~ ' (' ~ uv_level ~ ')'] %}
           {% endif %}
           {% set ns.lines = ns.lines + [
-            '- Haizea orain: ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
-            '- Haizea min / max gaur: ' ~ wind_min_speed ~ ' ' ~ wind_unit ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
+            '• **Haizea orain:** ' ~ curr_wind_speed ~ ' ' ~ wind_unit ~ ' (' ~ curr_wind_dir ~ ')',
+            '• **Haizea min / max gaur:** ' ~ wind_min_speed ~ ' ' ~ wind_unit ~ ' (' ~ min_wind_dir ~ ') / ' ~ wind_max_speed ~ ' ' ~ wind_unit ~ ' (' ~ max_wind_dir ~ ')'
           ] %}
           {% if has_alerts_or_precip %}
             {% set ns.lines = ns.lines + [
               '',
-              '---',
-              '',
               '**⚠️ ABISUAK ETA PREZIPITAZIOA**',
-              '',
-              '- ' ~ precip_summary
+              '• ' ~ precip_summary
             ] %}
             {% if meteoalarm_active %}
-              {% set ns.lines = ns.lines + ['- ' ~ meteoalarm_summary] %}
+              {% set ns.lines = ns.lines + ['• ' ~ meteoalarm_summary] %}
             {% endif %}
           {% endif %}
           {% if dashboard_path != '' or external_url != '' %}
             {% set ns.lines = ns.lines + [
               '',
-              '**🔗 Xehetasun gehiago:**',
-              ''
+              '**🔗 Xehetasun gehiago:**'
             ] %}
             {% if dashboard_path != '' %}
-              {% set ns.lines = ns.lines + ['- Ireki [Home Assistant Panela](' ~ dashboard_path ~ ')'] %}
+              {% set ns.lines = ns.lines + ['• Ireki [Home Assistant Panela](' ~ dashboard_path ~ ')'] %}
             {% endif %}
             {% if external_url != '' %}
-              {% set ns.lines = ns.lines + ['- Ikusi [AEMET Iragarpena](' ~ external_url ~ ')'] %}
+              {% set ns.lines = ns.lines + ['• Ikusi [AEMET Iragarpena](' ~ external_url ~ ')'] %}
             {% endif %}
           {% endif %}
           {% set ns.lines = ns.lines + [
@@ -826,11 +811,11 @@ action:
             '🕒 *Eguneratua: ' ~ report_timestamp ~ ' | v' ~ blueprint_version ~ '*'
           ] %}
         {% endif %}
-        {{ ns.lines | join(real_nl) }}
+        {{ ns.lines | join(md_br) }}
 
       # --- MENSAJE PERSISTENTE URGENTE METEOALARM ---
       persistent_urgent_msg: >-
-        {{ [precip_summary, '', meteoalarm_summary] | join(real_nl) }}
+        {{ [precip_summary, '', meteoalarm_summary] | join(md_br) }}
 
       resolved_icon_url: >-
         {% if notification_icon_url != '' %}
