@@ -1,12 +1,12 @@
 blueprint:
   name: Agente IA Resumen Diario / Agenda & Tiempo (ES / EN-GB / EU)
   description: >-
-    **Version:** 2.0.1 (2026-12-10)
+    **Version:** 2.1.0 (2026-12-13)
     Tu asistente diario impulsado por IA en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Combina el pronóstico meteorológico completo (AEMET o cualquier entidad weather), tus eventos de calendario
     y alertas de Meteoalarm, generando un resumen natural y motivador mediante tu Conversation Agent.
-    Incluye selección visual de dispositivos móviles, iconos/imágenes personalizadas, notificación persistente
-    y control de versiones compatible con Blueprints Store.
+    Incluye selección visual de dispositivos móviles, soporte nativo para televisores Android TV / Fire TV,
+    iconos/imágenes personalizadas, notificación persistente y control de versiones compatible con Blueprints Store.
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/daily_ai_agent_multilang.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -150,6 +150,103 @@ blueprint:
           selector:
             text: {}
 
+    tv_section:
+      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      icon: mdi:television
+      collapsed: true
+      input:
+        android_tv_entities:
+          name: Televisores Android TV / Fire TV
+          description: >-
+            Selecciona una o varias entidades de la integración "Notifications for Android TV / Fire TV"
+            (ej. notify.tv_salon).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: nfandroidtv
+                  domain: notify
+        tv_duration:
+          name: Duración en pantalla (segundos)
+          description: Cuántos segundos permanecerá visible el resumen en el televisor.
+          default: 15
+          selector:
+            number:
+              min: 2
+              max: 60
+              unit_of_measurement: s
+        tv_position:
+          name: Posición en pantalla
+          description: Esquina o zona del televisor donde aparecerá la notificación.
+          default: "bottom-right"
+          selector:
+            select:
+              options:
+                - label: Abajo a la derecha (bottom-right)
+                  value: "bottom-right"
+                - label: Abajo a la izquierda (bottom-left)
+                  value: "bottom-left"
+                - label: Arriba a la derecha (top-right)
+                  value: "top-right"
+                - label: Arriba a la izquierda (top-left)
+                  value: "top-left"
+                - label: Centro (center)
+                  value: "center"
+        tv_fontsize:
+          name: Tamaño de letra
+          description: Tamaño del texto en la pantalla del televisor.
+          default: "medium"
+          selector:
+            select:
+              options:
+                - label: Pequeño (small)
+                  value: "small"
+                - label: Mediano (medium)
+                  value: "medium"
+                - label: Grande (large)
+                  value: "large"
+                - label: Muy grande (max)
+                  value: "max"
+        tv_color:
+          name: Color de fondo en TV
+          description: Color de la tarjeta de notificación en Android TV / Fire TV (cambia a rojo si hay alerta Meteoalarm).
+          default: "indigo"
+          selector:
+            select:
+              options:
+                - label: Índigo (indigo)
+                  value: "indigo"
+                - label: Negro (black)
+                  value: "black"
+                - label: Gris (grey)
+                  value: "grey"
+                - label: Cian (cyan)
+                  value: "cyan"
+                - label: Verde (green)
+                  value: "green"
+                - label: Ámbar / Naranja (amber)
+                  value: "amber"
+                - label: Rojo (red)
+                  value: "red"
+        tv_transparency:
+          name: Transparencia del fondo
+          description: Nivel de transparencia de la notificación sobre el vídeo.
+          default: "25%"
+          selector:
+            select:
+              options:
+                - label: Opaco (0%)
+                  value: "0%"
+                - label: Baja (25%)
+                  value: "25%"
+                - label: Media (50%)
+                  value: "50%"
+                - label: Alta (75%)
+                  value: "75%"
+                - label: Transparente (100%)
+                  value: "100%"
+
     trigger_section:
       name: Disparadores y Enlaces
       icon: mdi:clock-outline
@@ -176,7 +273,7 @@ blueprint:
             text: {}
 
 variables:
-  blueprint_version: "2.0.1"
+  blueprint_version: "2.1.0"
   lang: !input language
   conversation_agent: !input conversation_agent
   custom_prompt: !input custom_prompt
@@ -192,6 +289,12 @@ variables:
   notification_icon: !input notification_icon
   notification_icon_url: !input notification_icon_url
   notification_image_url: !input notification_image_url
+  android_tv_entities: !input android_tv_entities
+  tv_duration: !input tv_duration
+  tv_position: !input tv_position
+  tv_fontsize: !input tv_fontsize
+  tv_color: !input tv_color
+  tv_transparency: !input tv_transparency
   dashboard_path: !input dashboard_path
 
 trigger:
@@ -235,6 +338,7 @@ action:
         continue_on_error: true
 
   - variables:
+      html_br: "{{ '<' ~ 'br' ~ '>' }}"
       region_name: >-
         {% if custom_location_name != '' %}
           {{ custom_location_name }}
@@ -338,6 +442,17 @@ action:
         {% elif lang == 'eu' %}✨ Eguneko Laburpena - {{ region_name }}
         {% else %}✨ Daily Briefing - {{ region_name }}{% endif %}
 
+      tv_list: >-
+        {% if android_tv_entities is string and android_tv_entities != '' %}
+          {{ [android_tv_entities] }}
+        {% elif android_tv_entities is iterable %}
+          {{ android_tv_entities | list }}
+        {% else %}
+          []
+        {% endif %}
+
+      effective_tv_color: "{{ 'red' if ma_active else tv_color }}"
+
   # 3. Llamar al Agente de Conversación
   - action: conversation.process
     data:
@@ -348,6 +463,7 @@ action:
   - variables:
       ai_message: >-
         {{ agent_response.response.speech.plain.speech | default('Error al generar el resumen con el agente IA.', true) }}
+      persistent_msg: "{{ ai_message ~ html_br ~ html_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
 
   # 4. Notificación persistente opcional en Home Assistant
   - if:
@@ -358,13 +474,14 @@ action:
         data:
           notification_id: "daily_ai_agent_briefing"
           title: "{{ notification_title }}"
-          message: "{{ ai_message }}<br><br><sub>🕒 {{ now().strftime('%Y-%m-%d %H:%M') }} | v{{ blueprint_version }}</sub>"
+          message: "{{ persistent_msg }}"
 
   # 5. Enviar notificación a dispositivos móviles seleccionados
   - repeat:
       for_each: "{{ notify_devices }}"
       sequence:
         - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          continue_on_error: true
           data:
             title: "{{ notification_title }}"
             message: "{{ ai_message }}"
@@ -390,12 +507,31 @@ action:
               {% endif %}
               {{ base }}
 
-  # 6. Servicio de notificación adicional opcional
+  # 6. Televisores Android TV / Fire TV (nfandroidtv)
+  - if:
+      - condition: template
+        value_template: "{{ tv_list | length > 0 }}"
+    then:
+      - action: nfandroidtv.send_message
+        continue_on_error: true
+        target:
+          entity_id: "{{ tv_list }}"
+        data:
+          title: "{{ notification_title }}"
+          message: "{{ ai_message }}"
+          duration: "{{ tv_duration | int(15) }}"
+          position: "{{ tv_position }}"
+          fontsize: "{{ tv_fontsize }}"
+          color: "{{ effective_tv_color }}"
+          transparency: "{{ tv_transparency }}"
+
+  # 7. Servicio de notificación adicional opcional
   - if:
       - condition: template
         value_template: "{{ custom_notify_service != '' }}"
     then:
       - action: "{{ custom_notify_service }}"
+        continue_on_error: true
         data:
           title: "{{ notification_title }}"
           message: "{{ ai_message }}"

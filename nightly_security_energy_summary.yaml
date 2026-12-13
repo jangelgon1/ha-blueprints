@@ -1,13 +1,11 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.0.0 (2026-12-13)
+    **Version:** 1.1.0 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
-    y alertas de Meteoalarm para mañana.
-
-    **Version:** 1.0.0 (2026-12-13)
+    y alertas de Meteoalarm para mañana. Incluye soporte nativo para dispositivos móviles y televisores Android TV / Fire TV.
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security_energy_summary.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -115,7 +113,8 @@ blueprint:
                 - domain: sensor
         tomorrow_min_price_sensor:
           name: Sensor Precio Mínimo Mañana / PVPC (Opcional)
-          description: Sensor opcional con el precio mínimo o tramo más barato para mañana.
+          description: >
+            Sensor opcional con el precio mínimo o tramo más barato para mañana (disponible en PVPC a partir de las 20:00).
           default: []
           selector:
             entity:
@@ -193,6 +192,103 @@ blueprint:
           selector:
             text: {}
 
+    tv_section:
+      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      icon: mdi:television
+      collapsed: true
+      input:
+        android_tv_entities:
+          name: Televisores Android TV / Fire TV
+          description: >-
+            Selecciona una o varias entidades de la integración "Notifications for Android TV / Fire TV"
+            (ej. notify.tv_salon).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: nfandroidtv
+                  domain: notify
+        tv_duration:
+          name: Duración en pantalla (segundos)
+          description: Cuántos segundos permanecerá visible el resumen nocturno en el televisor.
+          default: 15
+          selector:
+            number:
+              min: 2
+              max: 60
+              unit_of_measurement: s
+        tv_position:
+          name: Posición en pantalla
+          description: Esquina o zona del televisor donde aparecerá la notificación.
+          default: "bottom-right"
+          selector:
+            select:
+              options:
+                - label: Abajo a la derecha (bottom-right)
+                  value: "bottom-right"
+                - label: Abajo a la izquierda (bottom-left)
+                  value: "bottom-left"
+                - label: Arriba a la derecha (top-right)
+                  value: "top-right"
+                - label: Arriba a la izquierda (top-left)
+                  value: "top-left"
+                - label: Centro (center)
+                  value: "center"
+        tv_fontsize:
+          name: Tamaño de letra
+          description: Tamaño del texto en la pantalla del televisor.
+          default: "medium"
+          selector:
+            select:
+              options:
+                - label: Pequeño (small)
+                  value: "small"
+                - label: Mediano (medium)
+                  value: "medium"
+                - label: Grande (large)
+                  value: "large"
+                - label: Muy grande (max)
+                  value: "max"
+        tv_color:
+          name: Color de fondo en TV
+          description: Color de la tarjeta en Android TV / Fire TV (cambia automáticamente a rojo si hay incidencias).
+          default: "indigo"
+          selector:
+            select:
+              options:
+                - label: Índigo (indigo)
+                  value: "indigo"
+                - label: Negro (black)
+                  value: "black"
+                - label: Gris (grey)
+                  value: "grey"
+                - label: Cian (cyan)
+                  value: "cyan"
+                - label: Verde (green)
+                  value: "green"
+                - label: Ámbar / Naranja (amber)
+                  value: "amber"
+                - label: Rojo (red)
+                  value: "red"
+        tv_transparency:
+          name: Transparencia del fondo
+          description: Nivel de transparencia de la notificación sobre el vídeo.
+          default: "25%"
+          selector:
+            select:
+              options:
+                - label: Opaco (0%)
+                  value: "0%"
+                - label: Baja (25%)
+                  value: "25%"
+                - label: Media (50%)
+                  value: "50%"
+                - label: Alta (75%)
+                  value: "75%"
+                - label: Transparente (100%)
+                  value: "100%"
+
     trigger_section:
       name: ⏰ Disparadores y Enlaces
       icon: mdi:clock-outline
@@ -223,7 +319,7 @@ mode: single
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.0.0"
+  blueprint_version: "1.1.0"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
@@ -241,6 +337,12 @@ variables:
   notification_icon: !input notification_icon
   notification_icon_url: !input notification_icon_url
   notification_image_url: !input notification_image_url
+  android_tv_entities: !input android_tv_entities
+  tv_duration: !input tv_duration
+  tv_position: !input tv_position
+  tv_fontsize: !input tv_fontsize
+  tv_color: !input tv_color
+  tv_transparency: !input tv_transparency
   dashboard_path: !input dashboard_path
 
 trigger:
@@ -277,6 +379,7 @@ action:
   - variables:
       html_br: "{{ '<' ~ 'br' ~ '>' }}"
       md_br: "{{ '  <' ~ 'br' ~ '>' }}"
+      nl_char: "{{ '%c' | format(10) }}"
 
       # --- 1. REVISIÓN DE ACCESOS (PUERTAS / VENTANAS / CERRADURAS) ---
       open_contacts: >-
@@ -542,10 +645,21 @@ action:
         {% endif %}
         {{ ns.lines }}
 
+      tv_list: >-
+        {% if android_tv_entities is string and android_tv_entities != '' %}
+          {{ [android_tv_entities] }}
+        {% elif android_tv_entities is iterable %}
+          {{ android_tv_entities | list }}
+        {% else %}
+          []
+        {% endif %}
+
       mobile_msg: "{{ lines_list | join(html_br) }}"
+      tv_msg: "{{ lines_list | join(nl_char) }}"
       persistent_msg: "{{ (lines_list | join(md_br)) ~ md_br ~ md_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
       effective_icon: "{{ 'mdi:shield-alert' if urgent_flag else notification_icon }}"
       effective_color: "{{ 'red' if urgent_flag else 'indigo' }}"
+      effective_tv_color: "{{ 'red' if urgent_flag else tv_color }}"
 
   # 2. Notificación persistente opcional en Home Assistant
   - if:
@@ -592,7 +706,25 @@ action:
               {% endif %}
               {{ base }}
 
-  # 4. Servicio adicional opcional
+  # 4. Televisores Android TV / Fire TV (nfandroidtv)
+  - if:
+      - condition: template
+        value_template: "{{ tv_list | length > 0 }}"
+    then:
+      - action: nfandroidtv.send_message
+        continue_on_error: true
+        target:
+          entity_id: "{{ tv_list }}"
+        data:
+          title: "{{ report_title }}"
+          message: "{{ tv_msg }}"
+          duration: "{{ tv_duration | int(15) }}"
+          position: "{{ tv_position }}"
+          fontsize: "{{ tv_fontsize }}"
+          color: "{{ effective_tv_color }}"
+          transparency: "{{ tv_transparency }}"
+
+  # 5. Servicio adicional opcional
   - if:
       - condition: template
         value_template: "{{ custom_notify_service != '' }}"
