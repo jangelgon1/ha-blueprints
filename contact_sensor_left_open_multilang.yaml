@@ -1,25 +1,25 @@
 blueprint:
   name: 🚪 Notificación de Puerta / Ventana Abierta (ES / EN-GB / EU)
   description: >-
-    Notifica cuando una puerta, ventana o sensor de contacto permanece abierto durante un tiempo determinado.
-    Modernizado con sintaxis actual de Home Assistant (2024.12+), selector visual de dispositivos móviles,
-    secciones colapsables y textos automáticos en Español (España), Inglés Británico (UK) y Euskera.
-
-    Basado originalmente en el blueprint de Malte.
-
-    **Version:** 2.0.0 (2026-12-13)
+    **Version:** 2.1.0 (2026-12-13)
+    Notifica en Español (ES), Inglés Británico (EN-GB) o Euskera (EU) cuando una puerta, ventana,
+    frigorífico o grupo de sensores permanece abierto durante un tiempo determinado.
+    Incluye selección visual de dispositivos móviles, soporte nativo para televisores Android TV / Fire TV,
+    borrado automático de la notificación al cerrarse, recordatorios periódicos y acciones personalizadas.
+    Basado en el blueprint original de Malte.
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/contact_sensor_left_open_multilang.yaml
+  author: Modernizado para Home Assistant (ES / EN-GB / EU)
   homeassistant:
     min_version: "2024.12.0"
   input:
-    sensor_section:
-      name: 🚪 Sensor y Tiempos de Detección
-      icon: mdi:door-open
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
       input:
         language:
-          name: Idioma / Language / Hizkuntza
-          description: Selecciona el idioma predeterminado de las notificaciones.
+          name: Idioma de las notificaciones
+          description: Selecciona el idioma en el que se enviarán el título y el mensaje.
           default: "es"
           selector:
             select:
@@ -30,28 +30,32 @@ blueprint:
                   value: "en"
                 - label: Euskara
                   value: "eu"
+
+    sensor_section:
+      name: 🚪 Sensor y Tiempos de Alerta
+      icon: mdi:door-open
+      input:
         trigger_entity:
-          name: Sensor o Grupo de Contacto
+          name: Entidad de contacto (Puerta, Ventana, etc.)
           description: >
-            Entidad que disparará la alerta (binary_sensor, grupo de sensores o input_boolean).
-            Ej. binary_sensor.puerta_entrada o binary_sensor.frigorifico.
+            Entidad `binary_sensor` o `input_boolean` que activará la alerta (ej. `binary_sensor.puerta_entrada`).
+            También admite grupos de sensores (`binary_sensor` group).
           selector:
             entity:
               domain:
                 - binary_sensor
                 - input_boolean
         friendly_name:
-          name: Nombre Personalizado del Dispositivo (Opcional)
+          name: Nombre personalizado del dispositivo (Opcional)
           description: >
-            Nombre que aparecerá en el aviso (ej. "Frigorífico", "Ventana del salón").
-            Si se deja vacío, usa el nombre de la entidad (o lista las entidades abiertas si es un grupo).
+            Nombre que aparecerá en la notificación (ej. "Puerta de la Entrada").
+            Si se deja vacío, usará el nombre amigable del sensor o enumerará los sensores abiertos si es un grupo.
           default: ""
           selector:
             text: {}
         issue_state:
-          name: Estado de Alerta
-          description: >
-            Estado que indica que está abierto/activo ("on" para la mayoría de sensores de puerta/ventana).
+          name: Estado de alerta
+          description: Estado que indica que está abierto/activo (`on` para sensores de puerta/ventana estándar).
           default: "on"
           selector:
             select:
@@ -61,91 +65,92 @@ blueprint:
                 - label: Cerrado / Inactivo (off)
                   value: "off"
         duration_issue_state:
-          name: Tiempo antes de avisar
-          description: Tiempo que puede permanecer abierto antes de enviar la primera notificación.
+          name: Tiempo abierto antes de avisar
+          description: Tiempo que debe permanecer abierto antes de enviar la primera notificación.
           default:
             minutes: 10
           selector:
             duration:
               enable_day: true
-        condition_send_notification:
-          name: Condición Adicional (Opcional)
-          description: Condición extra que debe cumplirse antes de enviar la notificación (ej. nadie en casa, de noche).
-          default: []
-          selector:
-            condition: {}
         delete_notification:
           name: Borrar notificación automáticamente al cerrar
-          description: Elimina la notificación del teléfono cuando la puerta o ventana vuelve a cerrarse.
+          description: Elimina la notificación del teléfono (y del panel de HA) cuando vuelva a cerrarse.
           default: true
           selector:
             boolean: {}
         duration_from_issue_state:
           name: Tiempo cerrado antes de borrar la notificación
-          description: Tiempo que debe permanecer cerrado antes de retirar el aviso del móvil.
+          description: Tiempo de espera tras cerrarse para retirar la notificación activa.
           default:
             seconds: 5
           selector:
             duration:
               enable_day: true
+        condition_send_notification:
+          name: Condición adicional (Opcional)
+          description: Condición extra que debe cumplirse para enviar el aviso.
+          default: []
+          selector:
+            condition: {}
 
     notify_section:
-      name: 📲 Destinos y Apariencia de Notificación
+      name: 📲 Destinos y Apariencia en Móvil
       icon: mdi:cellphone-message
       input:
-        mobile_devices:
-          name: Dispositivos Móviles (App Home Assistant)
-          description: Selecciona uno o varios teléfonos/tablets con la app oficial de Home Assistant.
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: Selecciona uno o varios teléfonos/tablets con la app oficial instalada.
           default: []
           selector:
             device:
               multiple: true
               filter:
                 - integration: mobile_app
-        notify_services:
-          name: Servicios de Notificación Adicionales (Opcional)
+        notify_services_string:
+          name: Servicios de notificación adicionales (Opcional)
           description: >
-            Servicios extra separados por comas (ej. notify.mobile_app_telefono, notify.familia).
+            Servicios extra separados por comas (ej. `notify.familia` o `notify.telegram`).
+            Déjalo vacío si solo usas el selector de dispositivos.
           default: ""
           selector:
             text: {}
-        send_persistent:
-          name: Mostrar también en Notificaciones de Home Assistant
-          description: Crea y borra también una notificación persistente en el panel lateral de Home Assistant.
+        enable_persistent:
+          name: Crear notificación persistente en Home Assistant
+          description: Muestra también el aviso en el panel lateral de Home Assistant (y lo borra al cerrar).
           default: false
           selector:
             boolean: {}
+        notification_click_url:
+          name: Ruta al pulsar la notificación
+          description: Vista de Home Assistant que se abrirá al tocar el aviso (ej. `/lovelace/0`).
+          default: "/lovelace/0"
+          selector:
+            text: {}
         custom_title:
-          name: Título Personalizado (Opcional)
+          name: Título personalizado (Opcional)
           description: >
-            Deja vacío para usar el título automático según el idioma seleccionado.
-            Puedes usar {{ device_name }} si escribes uno propio.
+            Si se deja vacío, usa el título automático en el idioma seleccionado.
+            Puedes usar la variable `{{ friendly_name }}`.
           default: ""
           selector:
             text: {}
         custom_message:
-          name: Mensaje Personalizado (Opcional)
+          name: Mensaje personalizado (Opcional)
           description: >
-            Deja vacío para usar el mensaje automático según el idioma seleccionado.
-            Variables disponibles: {{ device_name }} y {{ trigger_time }}.
+            Si se deja vacío, usa el mensaje automático en el idioma seleccionado.
+            Variables disponibles: `{{ friendly_name }}` y `{{ triggered_time }}`.
           default: ""
           selector:
             text: {}
-        notification_click_url:
-          name: Ruta al Pulsar la Notificación (Opcional)
-          description: Ruta interna de Home Assistant que se abrirá al tocar el aviso (ej. /lovelace/0).
-          default: "/lovelace/0"
-          selector:
-            text: {}
-        notification_icon:
-          name: Icono de Barra de Estado (Android)
-          description: Icono MDI que se mostrará en la notificación.
+        notification_icon_warning:
+          name: Icono de notificación (Android)
+          description: Icono Material Design que se mostrará en la barra de estado y cabecera.
           default: "mdi:door-open"
           selector:
             icon: {}
         notification_color:
-          name: Color de la Notificación (Android)
-          description: Color de acento del aviso en Android.
+          name: Color de notificación (Android)
+          description: Color del icono y acento de la notificación en Android.
           default: "red"
           selector:
             select:
@@ -163,26 +168,123 @@ blueprint:
                 - label: Morado (purple)
                   value: "purple"
         notification_persistent:
-          name: Notificación Fija / No Descartable (Android)
-          description: Impide deslizar para cerrar la notificación manualmente mientras siga abierta.
+          name: Notificación fija en Android (Persistent)
+          description: Impide deslizar y descartar manualmente la notificación en Android hasta que se cierre.
           default: false
           selector:
             boolean: {}
         notification_interruption_level:
-          name: Nivel de Interrupción (iOS)
-          description: Comportamiento frente a modos de concentración en iPhone/iPad.
-          default: "time-sensitive"
+          name: Nivel de interrupción (iOS)
+          description: Prioridad de entrega en iPhone/iPad (incluidos modos de concentración).
+          default: "active"
           selector:
             select:
               options:
-                - label: Pasivo (passive)
+                - label: Pasiva (passive)
                   value: "passive"
-                - label: Activo (active)
+                - label: Activa (active)
                   value: "active"
-                - label: Urgente / Time-Sensitive (time-sensitive)
+                - label: Sensible al tiempo (time-sensitive)
                   value: "time-sensitive"
-                - label: Crítico (critical)
+                - label: Crítica (critical)
                   value: "critical"
+
+    tv_section:
+      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      icon: mdi:television
+      collapsed: true
+      input:
+        android_tv_entities:
+          name: Televisores Android TV / Fire TV
+          description: >
+            Selecciona una o varias entidades de la integración "Notifications for Android TV / Fire TV"
+            (ej. `notify.tv_salon`).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: nfandroidtv
+                  domain: notify
+        tv_duration:
+          name: Duración en pantalla (segundos)
+          description: Cuántos segundos permanecerá visible el aviso sobre la imagen del televisor.
+          default: 10
+          selector:
+            number:
+              min: 2
+              max: 60
+              unit_of_measurement: s
+        tv_position:
+          name: Posición en pantalla
+          description: Esquina o zona del televisor donde aparecerá la notificación.
+          default: "bottom-right"
+          selector:
+            select:
+              options:
+                - label: Abajo a la derecha (bottom-right)
+                  value: "bottom-right"
+                - label: Abajo a la izquierda (bottom-left)
+                  value: "bottom-left"
+                - label: Arriba a la derecha (top-right)
+                  value: "top-right"
+                - label: Arriba a la izquierda (top-left)
+                  value: "top-left"
+                - label: Centro (center)
+                  value: "center"
+        tv_fontsize:
+          name: Tamaño de letra
+          description: Tamaño del texto en la pantalla del televisor.
+          default: "medium"
+          selector:
+            select:
+              options:
+                - label: Pequeño (small)
+                  value: "small"
+                - label: Mediano (medium)
+                  value: "medium"
+                - label: Grande (large)
+                  value: "large"
+                - label: Muy grande (max)
+                  value: "max"
+        tv_color:
+          name: Color de fondo en TV
+          description: Color de la tarjeta de notificación en Android TV / Fire TV.
+          default: "red"
+          selector:
+            select:
+              options:
+                - label: Rojo (red)
+                  value: "red"
+                - label: Negro (black)
+                  value: "black"
+                - label: Gris (grey)
+                  value: "grey"
+                - label: Índigo (indigo)
+                  value: "indigo"
+                - label: Ámbar / Naranja (amber)
+                  value: "amber"
+                - label: Verde (green)
+                  value: "green"
+                - label: Cian (cyan)
+                  value: "cyan"
+        tv_transparency:
+          name: Transparencia del fondo
+          description: Nivel de transparencia de la notificación sobre el vídeo.
+          default: "25%"
+          selector:
+            select:
+              options:
+                - label: Opaco (0%)
+                  value: "0%"
+                - label: Baja (25%)
+                  value: "25%"
+                - label: Media (50%)
+                  value: "50%"
+                - label: Alta (75%)
+                  value: "75%"
+                - label: Transparente (100%)
+                  value: "100%"
 
     repeat_actions_section:
       name: 🔁 Repetición y Acciones Personalizadas
@@ -190,28 +292,28 @@ blueprint:
       collapsed: true
       input:
         repeat_notification:
-          name: Repetir Notificación Periódicamente
-          description: Vuelve a enviar el aviso si sigue abierto pasado el intervalo configurado.
+          name: Repetir notificación mientras siga abierto
+          description: Envía recordatorios periódicos si la puerta o ventana no se cierra.
           default: false
           selector:
             boolean: {}
         time_between_repeat_notification:
-          name: Intervalo entre Repeticiones
-          description: Tiempo de espera entre cada recordatorio mientras siga abierto.
+          name: Intervalo entre recordatorios
+          description: Tiempo de espera entre cada repetición del aviso.
           default:
             minutes: 10
           selector:
             duration:
               enable_day: true
         custom_action_issue_state:
-          name: Acciones Extra al Detectar Apertura
-          description: Acciones adicionales que se ejecutarán al saltar la alerta (ej. encender luz, anuncio altavoz).
+          name: Acciones personalizadas al abrirse
+          description: Acciones adicionales que se ejecutarán al saltar la alerta (ej. encender luz, altavoz).
           default: []
           selector:
             action: {}
         custom_action_from_issue_state:
-          name: Acciones Extra al Cerrar
-          description: Acciones adicionales que se ejecutarán cuando vuelva a cerrarse.
+          name: Acciones personalizadas al cerrarse
+          description: Acciones adicionales que se ejecutarán al cerrarse el sensor.
           default: []
           selector:
             action: {}
@@ -220,23 +322,34 @@ mode: restart
 max_exceeded: silent
 
 variables:
+  blueprint_version: "2.1.0"
   lang: !input language
-  custom_friendly_name: !input friendly_name
   trigger_entity: !input trigger_entity
+  custom_friendly_name: !input friendly_name
   issue_state: !input issue_state
+  duration_issue_state: !input duration_issue_state
   delete_notification: !input delete_notification
-  mobile_devices: !input mobile_devices
-  notify_services: !input notify_services
-  send_persistent: !input send_persistent
+  duration_from_issue_state: !input duration_from_issue_state
+  notify_devices: !input notify_devices
+  notify_services_string: !input notify_services_string
+  enable_persistent: !input enable_persistent
+  notification_click_url: !input notification_click_url
   custom_title: !input custom_title
   custom_message: !input custom_message
-  notification_click_url: !input notification_click_url
-  notification_icon: !input notification_icon
+  notification_icon_warning: !input notification_icon_warning
   notification_color: !input notification_color
   notification_persistent: !input notification_persistent
   notification_interruption_level: !input notification_interruption_level
+  android_tv_entities: !input android_tv_entities
+  tv_duration: !input tv_duration
+  tv_position: !input tv_position
+  tv_fontsize: !input tv_fontsize
+  tv_color: !input tv_color
+  tv_transparency: !input tv_transparency
   repeat_notification: !input repeat_notification
   time_between_repeat_notification: !input time_between_repeat_notification
+  custom_action_issue_state: !input custom_action_issue_state
+  custom_action_from_issue_state: !input custom_action_from_issue_state
 
 trigger:
   - trigger: state
@@ -253,32 +366,22 @@ trigger:
 action:
   - variables:
       initially_triggered_at: "{{ now() }}"
-      trigger_time: "{{ as_timestamp(initially_triggered_at) | timestamp_custom('%H:%M', True) }}"
-      notification_tag: "{{ 'contact_open_' ~ (trigger_entity | slugify)[-30:] }}"
-
-      mobile_targets: >-
-        {% set ns = namespace(targets=[]) %}
-        {% for dev_id in mobile_devices %}
-          {% set dev_name = device_attr(dev_id, 'name') %}
-          {% if dev_name %}
-            {% set svc = 'notify.mobile_app_' ~ (dev_name | slugify) %}
-            {% if svc not in ns.targets %}
-              {% set ns.targets = ns.targets + [svc] %}
-            {% endif %}
-          {% endif %}
-        {% endfor %}
-        {% if notify_services != '' %}
-          {% for raw_svc in notify_services.split(',') %}
-            {% set clean_svc = raw_svc.strip() %}
-            {% if clean_svc != '' %}
-              {% set full_svc = clean_svc if clean_svc.startswith('notify.') else 'notify.' ~ clean_svc %}
-              {% if full_svc not in ns.targets %}
-                {% set ns.targets = ns.targets + [full_svc] %}
-              {% endif %}
-            {% endif %}
-          {% endfor %}
+      triggered_time: "{{ as_timestamp(initially_triggered_at) | timestamp_custom('%H:%M', True) }}"
+      notification_tag: "{{ ('door_open_' ~ trigger_entity ~ '_' ~ custom_friendly_name) | slugify }}"
+      extra_services_list: >-
+        {% if notify_services_string | trim != '' %}
+          {{ notify_services_string.split(',') | map('trim') | reject('eq', '') | list }}
+        {% else %}
+          []
         {% endif %}
-        {{ ns.targets }}
+      tv_list: >-
+        {% if android_tv_entities is string and android_tv_entities != '' %}
+          {{ [android_tv_entities] }}
+        {% elif android_tv_entities is iterable %}
+          {{ android_tv_entities | list }}
+        {% else %}
+          []
+        {% endif %}
 
   - choose:
       - conditions:
@@ -289,16 +392,16 @@ action:
           - repeat:
               sequence:
                 - variables:
-                    conjunction: "{{ {'es': ' y ', 'en': ' & ', 'eu': ' eta '}[lang] }}"
-                    device_name: >-
-                      {% if custom_friendly_name != '' %}
+                    conjunction: "{{ ' y ' if lang == 'es' else (' eta ' if lang == 'eu' else ' & ') }}"
+                    friendly_name: >-
+                      {% if custom_friendly_name | trim != '' %}
                         {{ custom_friendly_name }}
                       {% else %}
-                        {% set open_list = expand(trigger_entity) | selectattr('state', 'eq', issue_state) | map(attribute='name') | list %}
-                        {% if open_list | length > 1 %}
-                          {{ open_list[:-1] | join(', ') ~ conjunction ~ open_list[-1] }}
-                        {% elif open_list | length == 1 %}
-                          {{ open_list[0] }}
+                        {% set expanded_list = expand(trigger_entity) | selectattr('state', 'eq', issue_state) | map(attribute='name') | list %}
+                        {% if expanded_list | length > 1 %}
+                          {{ expanded_list[:-1] | join(', ') ~ conjunction ~ expanded_list[-1] }}
+                        {% elif expanded_list | length == 1 %}
+                          {{ expanded_list[0] }}
                         {% else %}
                           {{ state_attr(trigger_entity, 'friendly_name') | default(trigger_entity, true) }}
                         {% endif %}
@@ -306,76 +409,107 @@ action:
 
                     elapsed_minutes: "{{ ((as_timestamp(now()) - as_timestamp(initially_triggered_at)) / 60) | round(0) | int }}"
 
-                    resolved_title: >-
-                      {% if custom_title != '' %}
-                        {{ custom_title }}
-                      {% elif lang == 'es' %}
-                        {{ '🚪 ' ~ device_name ~ ' sigue abierto/a' }}
-                      {% elif lang == 'en' %}
-                        {{ '🚪 ' ~ device_name ~ ' was left open' }}
+                    default_title: >-
+                      {% if lang == 'es' %}
+                        🚪 {{ friendly_name }} sigue abierto/a
+                      {% elif lang == 'eu' %}
+                        🚪 {{ friendly_name }} irekita geratu da
                       {% else %}
-                        {{ '🚪 ' ~ device_name ~ ' irekita geratu da' }}
+                        🚪 {{ friendly_name }} was left open
                       {% endif %}
 
-                    resolved_message: >-
-                      {% if custom_message != '' %}
-                        {{ custom_message }}
-                      {% elif lang == 'es' %}
-                        {% if elapsed_minutes > 0 %}
-                          {{ '⏰ Abierto/a desde las ' ~ trigger_time ~ ' (hace ' ~ elapsed_minutes ~ ' min).' }}
+                    default_message: >-
+                      {% if lang == 'es' %}
+                        {% if repeat.index > 1 and elapsed_minutes > 0 %}
+                          ⏰ Abierto/a desde las {{ triggered_time }} (hace {{ elapsed_minutes }} min).
                         {% else %}
-                          {{ '⏰ Se quedó abierto/a a las ' ~ trigger_time ~ '.' }}
+                          ⏰ Se quedó abierto/a a las {{ triggered_time }}.
                         {% endif %}
-                      {% elif lang == 'en' %}
-                        {% if elapsed_minutes > 0 %}
-                          {{ '⏰ Left open since ' ~ trigger_time ~ ' (' ~ elapsed_minutes ~ ' mins ago).' }}
+                      {% elif lang == 'eu' %}
+                        {% if repeat.index > 1 and elapsed_minutes > 0 %}
+                          ⏰ {{ triggered_time }}(e)tatik irekita dago (duela {{ elapsed_minutes }} min).
                         {% else %}
-                          {{ '⏰ Left open at ' ~ trigger_time ~ '.' }}
+                          ⏰ {{ triggered_time }}(e)tan irekita geratu da.
                         {% endif %}
                       {% else %}
-                        {% if elapsed_minutes > 0 %}
-                          {{ '⏰ ' ~ trigger_time ~ '(e)tatik irekita dago (duela ' ~ elapsed_minutes ~ ' min).' }}
+                        {% if repeat.index > 1 and elapsed_minutes > 0 %}
+                          ⏰ Left open since {{ triggered_time }} ({{ elapsed_minutes }} mins ago).
                         {% else %}
-                          {{ '⏰ ' ~ trigger_time ~ '(e)tan irekita geratu da.' }}
+                          ⏰ Left open at {{ triggered_time }}.
                         {% endif %}
                       {% endif %}
+
+                    final_title: "{{ custom_title if (custom_title | trim != '') else default_title }}"
+                    final_message: "{{ custom_message if (custom_message | trim != '') else default_message }}"
 
                 - parallel:
+                    # 1. Notificación persistente opcional en Home Assistant
                     - if:
                         - condition: template
-                          value_template: "{{ send_persistent }}"
+                          value_template: "{{ enable_persistent }}"
                       then:
                         - action: persistent_notification.create
                           data:
                             notification_id: "{{ notification_tag }}"
-                            title: "{{ resolved_title }}"
-                            message: "{{ resolved_message }}"
+                            title: "{{ final_title }}"
+                            message: "{{ final_message }}"
 
+                    # 2. Dispositivos móviles seleccionados (mobile_app)
+                    - repeat:
+                        for_each: "{{ notify_devices }}"
+                        sequence:
+                          - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                            continue_on_error: true
+                            data:
+                              title: "{{ final_title }}"
+                              message: "{{ final_message }}"
+                              data:
+                                clickAction: "{{ notification_click_url }}"
+                                url: "{{ notification_click_url }}"
+                                tag: "{{ notification_tag }}"
+                                color: "{{ notification_color }}"
+                                notification_icon: "{{ notification_icon_warning }}"
+                                persistent: "{{ notification_persistent }}"
+                                sticky: "{{ notification_persistent }}"
+                                interruption-level: "{{ notification_interruption_level }}"
+                                push:
+                                  interruption-level: "{{ notification_interruption_level }}"
+
+                    # 3. Televisores Android TV / Fire TV (nfandroidtv)
                     - if:
                         - condition: template
-                          value_template: "{{ mobile_targets | length > 0 }}"
+                          value_template: "{{ tv_list | length > 0 }}"
                       then:
-                        - repeat:
-                            for_each: "{{ mobile_targets }}"
-                            sequence:
-                              - action: "{{ repeat.item }}"
-                                continue_on_error: true
-                                data:
-                                  title: "{{ resolved_title }}"
-                                  message: "{{ resolved_message }}"
-                                  data:
-                                    clickAction: "{{ notification_click_url }}"
-                                    url: "{{ notification_click_url }}"
-                                    tag: "{{ notification_tag }}"
-                                    group: "contact_sensors_open"
-                                    color: "{{ notification_color }}"
-                                    notification_icon: "{{ notification_icon }}"
-                                    persistent: "{{ notification_persistent }}"
-                                    sticky: "{{ notification_persistent }}"
-                                    interruption-level: "{{ notification_interruption_level }}"
-                                    push:
-                                      interruption-level: "{{ notification_interruption_level }}"
+                        - action: nfandroidtv.send_message
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ tv_list }}"
+                          data:
+                            title: "{{ final_title }}"
+                            message: "{{ final_message }}"
+                            duration: "{{ tv_duration | int(10) }}"
+                            position: "{{ tv_position }}"
+                            fontsize: "{{ tv_fontsize }}"
+                            color: "{{ tv_color }}"
+                            transparency: "{{ tv_transparency }}"
 
+                    # 4. Servicios de notificación adicionales opcionales
+                    - repeat:
+                        for_each: "{{ extra_services_list }}"
+                        sequence:
+                          - action: "{{ repeat.item }}"
+                            continue_on_error: true
+                            data:
+                              title: "{{ final_title }}"
+                              message: "{{ final_message }}"
+                              data:
+                                clickAction: "{{ notification_click_url }}"
+                                url: "{{ notification_click_url }}"
+                                tag: "{{ notification_tag }}"
+                                color: "{{ notification_color }}"
+                                notification_icon: "{{ notification_icon_warning }}"
+
+                    # 5. Acciones personalizadas al abrirse
                     - choose: []
                       default: !input custom_action_issue_state
 
@@ -395,27 +529,37 @@ action:
             value_template: "{{ delete_notification }}"
         sequence:
           - parallel:
+              # 1. Borrar notificación persistente en Home Assistant
               - if:
                   - condition: template
-                    value_template: "{{ send_persistent }}"
+                    value_template: "{{ enable_persistent }}"
                 then:
                   - action: persistent_notification.dismiss
                     data:
                       notification_id: "{{ notification_tag }}"
 
-              - if:
-                  - condition: template
-                    value_template: "{{ mobile_targets | length > 0 }}"
-                then:
-                  - repeat:
-                      for_each: "{{ mobile_targets }}"
-                      sequence:
-                        - action: "{{ repeat.item }}"
-                          continue_on_error: true
-                          data:
-                            message: "clear_notification"
-                            data:
-                              tag: "{{ notification_tag }}"
+              # 2. Borrar notificación en dispositivos móviles seleccionados
+              - repeat:
+                  for_each: "{{ notify_devices }}"
+                  sequence:
+                    - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                      continue_on_error: true
+                      data:
+                        message: "clear_notification"
+                        data:
+                          tag: "{{ notification_tag }}"
 
+              # 3. Borrar notificación en servicios adicionales
+              - repeat:
+                  for_each: "{{ extra_services_list }}"
+                  sequence:
+                    - action: "{{ repeat.item }}"
+                      continue_on_error: true
+                      data:
+                        message: "clear_notification"
+                        data:
+                          tag: "{{ notification_tag }}"
+
+              # 4. Acciones personalizadas al cerrarse
               - choose: []
                 default: !input custom_action_from_issue_state
