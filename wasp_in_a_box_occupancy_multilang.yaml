@@ -1,11 +1,12 @@
 blueprint:
   name: 🐝 Ocupación de Habitación — Wasp in a Box (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.1.0 (2026-12-13)
+    **Version:** 1.2.0 (2026-12-13)
     Detecta la ocupación real de una estancia mediante el principio "Wasp in a Box" (avispa en una caja),
     combinando sensores de puerta y de movimiento para evitar que se apaguen las luces cuando alguien
     permanece quieto con la puerta cerrada.
-    Incluye control automático de iluminación integrado (opcional) con filtro solar (desde X minutos antes/después
+    Incluye opción para invertir la lógica del sensor de puerta (para sensores normalmente cerrados/invertidos),
+    control automático de iluminación integrado (opcional) con filtro solar (desde X minutos antes/después
     del ocaso hasta X minutos antes/después del amanecer) y sensor de luminosidad (lux), apagado automático
     al liberarse la estancia, soporte multilingüe en Español (ES), Inglés Británico (EN-GB) y Euskera (EU),
     notificaciones opcionales en móvil y televisores Android TV (TvOverlay UI y Notifications for Android TV),
@@ -54,6 +55,15 @@ blueprint:
               filter:
                 - domain: binary_sensor
                 - domain: input_boolean
+        invert_door_sensor:
+          name: Invertir lógica del sensor de puerta (off = abierta, on = cerrada)
+          description: >-
+            Actívalo SOLO si tu sensor de puerta tiene la lógica invertida en Home Assistant (estado "on"
+            cuando está cerrada y "off" cuando está abierta). En sensores estándar de puerta, "on" ya significa
+            abierta y "off" cerrada, por lo que debe dejarse desactivado.
+          default: false
+          selector:
+            boolean: {}
         motion_sensor:
           name: Sensor o grupo de sensores de movimiento / presencia
           description: Sensor PIR o radar (binary_sensor) o grupo dentro de la estancia.
@@ -378,10 +388,11 @@ mode: queued
 max: 10
 
 variables:
-  blueprint_version: "1.1.0"
+  blueprint_version: "1.2.0"
   lang: !input language
   room_name: !input room_name
   door_sensor: !input door_sensor
+  invert_door_sensor: !input invert_door_sensor
   motion_sensor: !input motion_sensor
   occupancy_helper: !input occupancy_helper
   last_motion_helper: !input last_motion_helper
@@ -418,12 +429,12 @@ trigger:
     entity_id: !input door_sensor
     from: "off"
     to: "on"
-    id: door_opened
+    id: door_to_on
   - trigger: state
     entity_id: !input door_sensor
     from: "on"
     to: "off"
-    id: door_closed
+    id: door_to_off
   - trigger: state
     entity_id: !input motion_sensor
     from: "on"
@@ -436,12 +447,35 @@ trigger:
     to: "on"
     for:
       seconds: !input door_sensor_turn_off_delay
-    id: door_left_open
+    id: door_on_delay
+  - trigger: state
+    entity_id: !input door_sensor
+    to: "off"
+    for:
+      seconds: !input door_sensor_turn_off_delay
+    id: door_off_delay
 
 condition: []
 
 action:
   - variables:
+      door_open_state: "{{ 'off' if invert_door_sensor else 'on' }}"
+      door_closed_state: "{{ 'on' if invert_door_sensor else 'off' }}"
+      is_door_opened_event: >-
+        {{
+          (trigger.id == 'door_to_on' and not invert_door_sensor)
+          or (trigger.id == 'door_to_off' and invert_door_sensor)
+        }}
+      is_door_closed_event: >-
+        {{
+          (trigger.id == 'door_to_off' and not invert_door_sensor)
+          or (trigger.id == 'door_to_on' and invert_door_sensor)
+        }}
+      is_door_left_open_event: >-
+        {{
+          (trigger.id == 'door_on_delay' and not invert_door_sensor)
+          or (trigger.id == 'door_off_delay' and invert_door_sensor)
+        }}
       display_room: >-
         {% if room_name | trim != '' %}
           {{ room_name }}
@@ -645,8 +679,8 @@ action:
 
       # CASO 2: Se abre la puerta
       - conditions:
-          - condition: trigger
-            id: door_opened
+          - condition: template
+            value_template: "{{ is_door_opened_event }}"
         sequence:
           - if:
               - condition: state
@@ -759,7 +793,7 @@ action:
                                   title: "{{ occ_title }}"
                                   message: "{{ occ_msg }}"
 
-      # CASO 3: Se libera la ocupación (lógica Wasp in a Box intacta)
+      # CASO 3: Se libera la ocupación (lógica Wasp in a Box con soporte de inversión)
       - conditions:
           - condition: state
             entity_id: !input occupancy_helper
@@ -772,9 +806,8 @@ action:
                     id: clear
                   - condition: or
                     conditions:
-                      - condition: state
-                        entity_id: !input door_sensor
-                        state: "on"
+                      - condition: template
+                        value_template: "{{ is_state(door_sensor, door_open_state) }}"
                       - condition: state
                         entity_id: !input door_sensor
                         state: "unavailable"
@@ -784,7 +817,7 @@ action:
                       - condition: template
                         value_template: >-
                           {{
-                            is_state(door_sensor, 'off')
+                            is_state(door_sensor, door_closed_state)
                             and (
                               states[door_sensor].last_changed > as_local(as_datetime(states(last_motion_helper)))
                               and (
@@ -798,8 +831,8 @@ action:
                           }}
               - condition: and
                 conditions:
-                  - condition: trigger
-                    id: door_closed
+                  - condition: template
+                    value_template: "{{ is_door_closed_event }}"
                   - condition: state
                     entity_id: !input motion_sensor
                     state: "off"
@@ -810,8 +843,8 @@ action:
                       }}
               - condition: and
                 conditions:
-                  - condition: trigger
-                    id: door_left_open
+                  - condition: template
+                    value_template: "{{ is_door_left_open_event }}"
                   - condition: state
                     entity_id: !input motion_sensor
                     state: "off"
