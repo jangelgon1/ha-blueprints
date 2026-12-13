@@ -1,7 +1,7 @@
 blueprint:
   name: 🐝 Ocupación de Habitación — Wasp in a Box (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.0.1 (2026-12-13)
+    **Version:** 1.0.2 (2026-12-13)
     Detecta la ocupación real de una estancia mediante el principio "Wasp in a Box" (avispa en una caja),
     combinando sensores de puerta y de movimiento para evitar que se apaguen las luces cuando alguien
     permanece quieto con la puerta cerrada.
@@ -275,7 +275,7 @@ mode: queued
 max: 10
 
 variables:
-  blueprint_version: "1.0.1"
+  blueprint_version: "1.0.2"
   lang: !input language
   room_name: !input room_name
   door_sensor: !input door_sensor
@@ -317,12 +317,14 @@ trigger:
     entity_id: !input motion_sensor
     from: "on"
     to: "off"
-    for: !input motion_sensor_turn_off_delay
+    for:
+      seconds: !input motion_sensor_turn_off_delay
     id: clear
   - trigger: state
     entity_id: !input door_sensor
     to: "on"
-    for: !input door_sensor_turn_off_delay
+    for:
+      seconds: !input door_sensor_turn_off_delay
     id: door_left_open
 
 condition: []
@@ -720,4 +722,4 @@ action:
                             data:
                               title: "{{ clear_title }}"
                               message: "{{ clear_msg }}"
-  default: []
+    default: []
