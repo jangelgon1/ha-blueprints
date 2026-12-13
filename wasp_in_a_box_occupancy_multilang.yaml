@@ -1,7 +1,7 @@
 blueprint:
   name: 🐝 Ocupación de Habitación — Wasp in a Box (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.0.0 (2026-12-13)
+    **Version:** 1.0.1 (2026-12-13)
     Detecta la ocupación real de una estancia mediante el principio "Wasp in a Box" (avispa en una caja),
     combinando sensores de puerta y de movimiento para evitar que se apaguen las luces cuando alguien
     permanece quieto con la puerta cerrada.
@@ -39,7 +39,7 @@ blueprint:
       input:
         room_name:
           name: Nombre de la estancia (Opcional)
-          description: >
+          description: >-
             Nombre de la habitación o zona para los mensajes (ej. "Salón", "Despacho", "Baño").
             Si se deja vacío, usará el nombre del ayudante de ocupación.
           default: ""
@@ -47,7 +47,7 @@ blueprint:
             text: {}
         door_sensor:
           name: Sensor o grupo de sensores de puerta
-          description: Sensor magnético de puerta (`binary_sensor`) o grupo que delimita la estancia.
+          description: Sensor magnético de puerta (binary_sensor) o grupo que delimita la estancia.
           selector:
             entity:
               filter:
@@ -55,7 +55,7 @@ blueprint:
                 - domain: input_boolean
         motion_sensor:
           name: Sensor o grupo de sensores de movimiento / presencia
-          description: Sensor PIR o radar (`binary_sensor`) o grupo dentro de la estancia.
+          description: Sensor PIR o radar (binary_sensor) o grupo dentro de la estancia.
           selector:
             entity:
               filter:
@@ -63,7 +63,7 @@ blueprint:
                 - domain: input_boolean
         occupancy_helper:
           name: Ayudante de Ocupación (input_boolean)
-          description: Interruptor virtual que reflejará si la habitación está ocupada (`on`) o libre (`off`).
+          description: Interruptor virtual que reflejará si la habitación está ocupada (on) o libre (off).
           selector:
             entity:
               domain: input_boolean
@@ -94,7 +94,7 @@ blueprint:
               step: 1
         door_sensor_turn_off_delay:
           name: Retardo si la puerta se queda abierta sin movimiento (segundos)
-          description: >
+          description: >-
             Libera la ocupación automáticamente si la puerta se abrió y quedó abierta sin registrarse
             movimiento durante este tiempo.
           default: 15
@@ -107,8 +107,8 @@ blueprint:
               step: 1
         motion_sensor_delay:
           name: Tiempo de enfriamiento / cooldown del sensor PIR (segundos)
-          description: >
-            Tiempo que tarda el sensor de movimiento en volver a `off` tras detectar presencia (-1 = desactivado).
+          description: >-
+            Tiempo que tarda el sensor de movimiento en volver a off tras detectar presencia (-1 = desactivado).
             Recomendado añadir 2 segundos extra al tiempo real de enfriamiento de tu PIR para evitar falsos positivos.
           default: -1
           selector:
@@ -126,7 +126,7 @@ blueprint:
       input:
         notify_mode:
           name: Cuándo enviar notificaciones
-          description: >
+          description: >-
             Por defecto viene desactivado para no generar ruido en habitaciones de paso, o puedes activarlo
             para vigilancia (por ejemplo, avisar solo cuando la alarma esté armada).
           default: "disabled"
@@ -141,9 +141,9 @@ blueprint:
                   value: "both"
         alarm_entity:
           name: Panel de Alarma como condición (Opcional)
-          description: >
-            Si seleccionas un panel de alarma (`alarm_control_panel`), las notificaciones solo se enviarán
-            cuando la alarma NO esté desarmada (`disarmed`). Déjalo vacío para notificar siempre según el modo elegido.
+          description: >-
+            Si seleccionas un panel de alarma (alarm_control_panel), las notificaciones solo se enviarán
+            cuando la alarma NO esté desarmada (disarmed). Déjalo vacío para notificar siempre según el modo elegido.
           default: []
           selector:
             entity:
@@ -167,7 +167,7 @@ blueprint:
                 - integration: mobile_app
         custom_notify_service:
           name: Servicio de notificación adicional (Opcional)
-          description: Servicio extra opcional (ej. `notify.familia` o Telegram).
+          description: Servicio extra opcional (ej. notify.familia o Telegram).
           default: ""
           selector:
             text: {}
@@ -196,7 +196,7 @@ blueprint:
                   value: "purple"
         dashboard_path:
           name: Ruta al pulsar la notificación
-          description: Vista de Home Assistant que se abrirá al tocar el aviso (ej. `/lovelace/0`).
+          description: Vista de Home Assistant que se abrirá al tocar el aviso (ej. /lovelace/0).
           default: "/lovelace/0"
           selector:
             text: {}
@@ -208,7 +208,7 @@ blueprint:
       input:
         tv_integration_type:
           name: Integración de Android TV a utilizar
-          description: >
+          description: >-
             Elige entre "TvOverlay UI" (tvoverlay_ui) o "Notifications for Android TV / Fire TV" (nfandroidtv).
           default: "tvoverlay_ui"
           selector:
@@ -229,7 +229,7 @@ blueprint:
                 - integration: tvoverlay_ui
         tvoverlay_targets:
           name: "[TvOverlay UI] Identificadores estables (target) (Opcional)"
-          description: >
+          description: >-
             Alternativa recomendada por TvOverlay UI: escribe uno o varios Device Identifiers separados por comas
             (ej. living_room_tv, bedroom_tv).
           default: ""
@@ -243,7 +243,8 @@ blueprint:
             text: {}
         android_tv_entities:
           name: "[Notifications for Android TV] Entidades notify"
-          description: Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
+          description: >-
+            Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
           default: []
           selector:
             entity:
@@ -274,7 +275,7 @@ mode: queued
 max: 10
 
 variables:
-  blueprint_version: "1.0.0"
+  blueprint_version: "1.0.1"
   lang: !input language
   room_name: !input room_name
   door_sensor: !input door_sensor
