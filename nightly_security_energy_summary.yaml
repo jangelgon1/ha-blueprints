@@ -1,7 +1,7 @@
 blueprint:
   name: 🌙 Resumen Nocturno de Seguridad, Energía y Mañana (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.3.0 (2026-12-13)
+    **Version:** 1.3.1 (2026-12-13)
     Envía un parte nocturno antes de acostarse en Español (ES), Inglés Británico (EN-GB) o Euskera (EU).
     Revisa puertas/ventanas abiertas, estado de la alarma, luces o electrodomésticos encendidos,
     consumo y coste eléctrico acumulado del día (PVPC / e-data), y adelanta la previsión meteorológica
@@ -241,7 +241,7 @@ blueprint:
                 - label: Notifications for Android TV / Fire TV (nfandroidtv)
                   value: "nfandroidtv"
         tvoverlay_devices:
-          name: [TvOverlay UI] Dispositivos Android TV
+          name: "[TvOverlay UI] Dispositivos Android TV"
           description: >
             Selecciona uno o varios televisores configurados en la integración TvOverlay UI.
           default: []
@@ -251,7 +251,7 @@ blueprint:
               filter:
                 - integration: tvoverlay_ui
         tvoverlay_targets:
-          name: [TvOverlay UI] Identificadores estables (target) (Opcional)
+          name: "[TvOverlay UI] Identificadores estables (target) (Opcional)"
           description: >
             Alternativa recomendada por TvOverlay UI: escribe uno o varios Device Identifiers separados por comas
             (ej. living_room_tv, bedroom_tv) para que no fallen si reinstalas la integración.
@@ -259,14 +259,14 @@ blueprint:
           selector:
             text: {}
         tvoverlay_icon_url:
-          name: [TvOverlay UI] URL completa de icono o imagen (Opcional)
+          name: "[TvOverlay UI] URL completa de icono o imagen (Opcional)"
           description: >
             URL externa completa (http/https) para mostrar icono en TvOverlay (no admite rutas /local/).
           default: ""
           selector:
             text: {}
         android_tv_entities:
-          name: [Notifications for Android TV] Entidades notify
+          name: "[Notifications for Android TV] Entidades notify"
           description: >-
             Solo si elegiste "Notifications for Android TV": selecciona las entidades notify (ej. notify.tv_salon).
           default: []
@@ -387,7 +387,7 @@ max: 5
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.3.0"
+  blueprint_version: "1.3.1"
   lang: !input language
   contact_entities: !input contact_entities
   alarm_entity: !input alarm_entity
