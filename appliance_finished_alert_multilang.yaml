@@ -1,0 +1,682 @@
+blueprint:
+  name: 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (ES / EN-GB / EU)
+  description: >-
+    **Version:** 1.0.0 (2026-12-15)
+    Detecta el inicio y la finalización de cualquier electrodoméstico (lavadora, lavavajillas, secadora, horno, etc.)
+    mediante su sensor de potencia (W). Calcula automáticamente la duración total del ciclo, la energía consumida (kWh)
+    y el coste estimado (€), enviando notificaciones en Español (ES), Inglés Británico (EN-GB) o Euskera (EU)
+    a móviles (Android / iOS), panel persistente y televisores Android TV (TvOverlay UI y Notifications for Android TV).
+    Incluye recordatorio opcional hasta abrir la puerta del electrodoméstico y control de versiones para Blueprints Store.
+  domain: automation
+  source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/appliance_finished_alert_multilang.yaml
+  author: Personalizado para Home Assistant (ES / EN-GB / EU)
+  homeassistant:
+    min_version: "2024.12.0"
+
+  input:
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
+      input:
+        language:
+          name: Idioma de las notificaciones
+          description: Selecciona el idioma en el que se enviarán el título, el resumen y los recordatorios.
+          default: "es"
+          selector:
+            select:
+              options:
+                - label: Español (España)
+                  value: "es"
+                - label: English (UK)
+                  value: "en"
+                - label: Euskara
+                  value: "eu"
+
+    appliance_section:
+      name: 🔌 Electrodoméstico y Sensores de Consumo
+      icon: mdi:washing-machine
+      input:
+        appliance_name:
+          name: Nombre del electrodoméstico
+          description: Nombre que aparecerá en las notificaciones (ej. "Lavadora", "Lavavajillas", "Secadora").
+          default: "Lavadora"
+          selector:
+            text: {}
+        power_sensor:
+          name: Sensor de potencia actual (W)
+          description: Sensor en vatios (W) del enchufe inteligente o magnetotérmico del electrodoméstico.
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+                  device_class: power
+        energy_sensor:
+          name: Sensor de energía acumulada (kWh) (Opcional)
+          description: >-
+            Sensor contador de energía total (kWh) del enchufe o magnetotérmico para calcular el consumo del ciclo.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+                  device_class: energy
+        price_sensor:
+          name: Sensor de precio de la electricidad (€/kWh) (Opcional)
+          description: >-
+            Sensor opcional con el precio actual del kWh (ej. sensor.pvpc) para estimar el coste en euros del ciclo.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+        currency_symbol:
+          name: Símbolo de moneda
+          description: Símbolo usado al mostrar el coste estimado.
+          default: "€"
+          selector:
+            text: {}
+
+    thresholds_section:
+      name: ⚙️ Umbrales de Detección y Ayudantes
+      icon: mdi:tune-vertical
+      input:
+        start_power_threshold:
+          name: Potencia mínima de arranque (W)
+          description: Consumo por encima del cual se considera que el electrodoméstico ha empezado a funcionar.
+          default: 10
+          selector:
+            number:
+              min: 1
+              max: 5000
+              unit_of_measurement: W
+              mode: box
+        start_duration:
+          name: Tiempo por encima del umbral para confirmar inicio
+          description: Evita falsos arranques por picos breves al encender el panel o la luz interior.
+          default:
+            seconds: 30
+          selector:
+            duration:
+              enable_day: false
+        stop_power_threshold:
+          name: Potencia máxima de reposo / fin (W)
+          description: Consumo por debajo del cual se considera que el ciclo ha terminado.
+          default: 4
+          selector:
+            number:
+              min: 0
+              max: 1000
+              step: 0.5
+              unit_of_measurement: W
+              mode: box
+        stop_duration:
+          name: Tiempo en reposo para confirmar finalización
+          description: >-
+            Tiempo continuo por debajo del umbral de reposo antes de avisar (evita avisos en pausas entre aclarados).
+          default:
+            minutes: 3
+          selector:
+            duration:
+              enable_day: false
+        start_time_helper:
+          name: Ayudante de hora de inicio (input_datetime)
+          description: >-
+            Crea un ayudante de tipo Fecha y Hora (Ajustes -> Dispositivos y servicios -> Ayudantes)
+            para guardar cuándo empezó el ciclo y sobrevivir a reinicios.
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: input_datetime
+        start_energy_helper:
+          name: Ayudante de energía inicial (input_number) (Opcional)
+          description: >-
+            Crea un ayudante de tipo Número (mín. 0, máx. 999999, paso 0.001) para guardar los kWh al arrancar
+            y calcular exactamente cuánto ha consumido el programa.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: input_number
+        running_state_helper:
+          name: Ayudante de estado en marcha (input_boolean) (Opcional)
+          description: >-
+            Interruptor virtual opcional que se activará mientras el electrodoméstico esté trabajando
+            y se apagará al terminar (útil para paneles o tarjetas).
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: input_boolean
+
+    reminder_section:
+      name: 🔔 Recordatorio de Descarga (Opcional)
+      icon: mdi:bell-ring-outline
+      collapsed: true
+      input:
+        enable_reminder:
+          name: Activar recordatorio si no se descarga
+          description: Envía un recordatorio periódico tras finalizar si no se ha abierto la puerta.
+          default: false
+          selector:
+            boolean: {}
+        door_sensor:
+          name: Sensor de puerta del electrodoméstico (Opcional)
+          description: >-
+            Si se selecciona, detiene los recordatorios y borra la notificación en cuanto se abre la puerta.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: binary_sensor
+        reminder_interval:
+          name: Intervalo entre recordatorios
+          description: Tiempo de espera entre cada aviso de recordatorio.
+          default:
+            minutes: 30
+          selector:
+            duration:
+              enable_day: false
+        max_reminders:
+          name: Número máximo de recordatorios
+          description: Límite de avisos adicionales para no molestar indefinidamente.
+          default: 2
+          selector:
+            number:
+              min: 1
+              max: 10
+              mode: box
+
+    notify_section:
+      name: 📲 Destinos y Apariencia en Móvil y Escritorio
+      icon: mdi:cellphone-message
+      input:
+        enable_persistent:
+          name: Crear notificación persistente en Home Assistant
+          description: Muestra el resumen del ciclo en el panel lateral de Home Assistant.
+          default: true
+          selector:
+            boolean: {}
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: Selecciona uno o varios teléfonos/tablets con la app oficial instalada.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
+        custom_notify_service:
+          name: Servicio de notificación adicional (Opcional)
+          description: Servicio extra opcional (ej. notify.familia o Telegram).
+          default: ""
+          selector:
+            text: {}
+        notification_icon:
+          name: Icono de barra de estado (Android)
+          description: Icono Material Design de la notificación.
+          default: "mdi:washing-machine"
+          selector:
+            icon: {}
+        notification_color:
+          name: Color de notificación (Android)
+          description: Color de acento en Android.
+          default: "green"
+          selector:
+            select:
+              options:
+                - label: Verde (green)
+                  value: "green"
+                - label: Azul (blue)
+                  value: "blue"
+                - label: Cian (cyan)
+                  value: "cyan"
+                - label: Morado (purple)
+                  value: "purple"
+                - label: Naranja (orange)
+                  value: "orange"
+        notification_icon_url:
+          name: URL o ruta de Icono lateral / Avatar (Opcional)
+          description: Imagen cuadrada pequeña a la derecha (ej. /local/lavadora.png).
+          default: ""
+          selector:
+            text: {}
+        dashboard_path:
+          name: Ruta del panel de Home Assistant (Opcional)
+          description: Vista que se abrirá al pulsar la notificación (ej. /lovelace/energia).
+          default: "/lovelace/0"
+          selector:
+            text: {}
+
+    tv_section:
+      name: 📺 Televisores Android TV / Fire TV (Opcional)
+      icon: mdi:television
+      collapsed: true
+      input:
+        tv_integration_type:
+          name: Integración de TV a utilizar
+          description: >-
+            Elige entre TvOverlay UI (recomendado, muestra los datos clave separados por |)
+            o Notifications for Android TV (muestra todas las líneas).
+          default: "tvoverlay_ui"
+          selector:
+            select:
+              options:
+                - label: TvOverlay UI (tvoverlay_ui.notify)
+                  value: "tvoverlay_ui"
+                - label: Notifications for Android TV (notify.send_message)
+                  value: "nfandroidtv"
+        tvoverlay_devices:
+          name: "[TvOverlay UI] Dispositivos Android TV"
+          description: >-
+            Solo si elegiste TvOverlay UI: selecciona uno o varios televisores configurados.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: tvoverlay_ui
+        tvoverlay_targets:
+          name: "[TvOverlay UI] Identificadores estables (Opcional)"
+          description: >-
+            Identificadores target de TvOverlay separados por comas (ej. living_room_tv).
+          default: ""
+          selector:
+            text: {}
+        tvoverlay_icon_url:
+          name: "[TvOverlay UI] URL externa de icono (Opcional)"
+          description: >-
+            URL completa http/https para el icono en TvOverlay UI (no admite /local/).
+          default: ""
+          selector:
+            text: {}
+        android_tv_entities:
+          name: "[Notifications for Android TV] Entidades TV"
+          description: >-
+            Solo si elegiste Notifications for Android TV: selecciona las entidades notify (ej. notify.tv_salon).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: nfandroidtv
+                  domain: notify
+
+    actions_section:
+      name: ⚡ Acciones Personalizadas (Opcional)
+      icon: mdi:lightning-bolt-outline
+      collapsed: true
+      input:
+        custom_action_start:
+          name: Acciones al iniciar el ciclo
+          description: Acciones opcionales cuando el electrodoméstico comienza a funcionar.
+          default: []
+          selector:
+            action: {}
+        custom_action_finish:
+          name: Acciones al finalizar el ciclo
+          description: Acciones opcionales cuando termina (ej. anuncio por altavoz inteligente).
+          default: []
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  blueprint_version: "1.0.0"
+  lang: !input language
+  appliance_name: !input appliance_name
+  power_sensor: !input power_sensor
+  energy_sensor: !input energy_sensor
+  price_sensor: !input price_sensor
+  currency_symbol: !input currency_symbol
+  start_power_threshold: !input start_power_threshold
+  start_duration: !input start_duration
+  stop_power_threshold: !input stop_power_threshold
+  stop_duration: !input stop_duration
+  start_time_helper: !input start_time_helper
+  start_energy_helper: !input start_energy_helper
+  running_state_helper: !input running_state_helper
+  enable_reminder: !input enable_reminder
+  door_sensor: !input door_sensor
+  reminder_interval: !input reminder_interval
+  max_reminders: !input max_reminders
+  enable_persistent: !input enable_persistent
+  notify_devices: !input notify_devices
+  custom_notify_service: !input custom_notify_service
+  notification_icon: !input notification_icon
+  notification_color: !input notification_color
+  notification_icon_url: !input notification_icon_url
+  dashboard_path: !input dashboard_path
+  tv_integration_type: !input tv_integration_type
+  tvoverlay_devices: !input tvoverlay_devices
+  tvoverlay_targets: !input tvoverlay_targets
+  tvoverlay_icon_url: !input tvoverlay_icon_url
+  android_tv_entities: !input android_tv_entities
+
+trigger:
+  - trigger: numeric_state
+    entity_id: !input power_sensor
+    above: !input start_power_threshold
+    for: !input start_duration
+    id: cycle_started
+  - trigger: state
+    entity_id: !input door_sensor
+    to: "on"
+    id: door_opened
+
+action:
+  - choose:
+      # RAMA 1: Al abrir la puerta, limpiar notificación persistente/móvil
+      - conditions:
+          - condition: trigger
+            id: door_opened
+        sequence:
+          - variables:
+              notif_tag: "{{ ('appliance_done_' ~ appliance_name) | slugify }}"
+          - if:
+              - condition: template
+                value_template: "{{ enable_persistent }}"
+            then:
+              - action: persistent_notification.dismiss
+                data:
+                  notification_id: "{{ notif_tag }}"
+          - repeat:
+              for_each: "{{ notify_devices }}"
+              sequence:
+                - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                  continue_on_error: true
+                  data:
+                    message: "clear_notification"
+                    data:
+                      tag: "{{ notif_tag }}"
+
+      # RAMA 2: Ciclo iniciado -> registrar hora y energía inicial y esperar a finalización
+      - conditions:
+          - condition: trigger
+            id: cycle_started
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ start_time_helper }}"
+            data:
+              timestamp: "{{ as_timestamp(now()) }}"
+
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ start_energy_helper is string and start_energy_helper != ''
+                     and energy_sensor is string and energy_sensor != ''
+                     and states(energy_sensor) not in ['unknown', 'unavailable', 'none'] }}
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: "{{ start_energy_helper }}"
+                data:
+                  value: "{{ states(energy_sensor) | float(0) }}"
+
+          - if:
+              - condition: template
+                value_template: "{{ running_state_helper is string and running_state_helper != '' }}"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: "{{ running_state_helper }}"
+
+          - choose: []
+            default: !input custom_action_start
+
+          # Esperar a que la potencia caiga por debajo del umbral de reposo durante el tiempo indicado
+          - wait_for_trigger:
+              - trigger: numeric_state
+                entity_id: !input power_sensor
+                below: !input stop_power_threshold
+                for: !input stop_duration
+
+          # Apagar ayudante de estado en marcha
+          - if:
+              - condition: template
+                value_template: "{{ running_state_helper is string and running_state_helper != '' }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: "{{ running_state_helper }}"
+
+          # Calcular duración, consumo (kWh) y coste estimado
+          - variables:
+              html_br: "{{ '<' ~ 'br' ~ '>' }}"
+              md_br: "{{ '  <' ~ 'br' ~ '>' }}"
+              crlf: "{{ '%c%c' | format(13, 10) }}"
+              notif_tag: "{{ ('appliance_done_' ~ appliance_name) | slugify }}"
+
+              start_ts: >-
+                {% set st = states(start_time_helper) %}
+                {% if st not in ['unknown', 'unavailable', 'none', ''] %}
+                  {{ as_timestamp(as_local(as_datetime(st))) }}
+                {% else %}
+                  {{ as_timestamp(now()) }}
+                {% endif %}
+              end_ts: "{{ as_timestamp(now()) }}"
+              total_seconds: "{{ [0, (end_ts - start_ts) | int] | max }}"
+              hours_used: "{{ total_seconds // 3600 }}"
+              mins_used: "{{ (total_seconds % 3600) // 60 }}"
+
+              duration_text: >-
+                {% if lang == 'es' %}
+                  {% if hours_used > 0 %}{{ hours_used }} h {{ mins_used }} min{% else %}{{ [1, mins_used] | max }} min{% endif %}
+                {% elif lang == 'eu' %}
+                  {% if hours_used > 0 %}{{ hours_used }} h {{ mins_used }} min{% else %}{{ [1, mins_used] | max }} min{% endif %}
+                {% else %}
+                  {% if hours_used > 0 %}{{ hours_used }} hr {{ mins_used }} mins{% else %}{{ [1, mins_used] | max }} mins{% endif %}
+                {% endif %}
+
+              has_energy_calc: >-
+                {{ start_energy_helper is string and start_energy_helper != ''
+                   and energy_sensor is string and energy_sensor != ''
+                   and states(energy_sensor) not in ['unknown', 'unavailable', 'none']
+                   and states(start_energy_helper) not in ['unknown', 'unavailable', 'none'] }}
+              kwh_used: >-
+                {% if has_energy_calc %}
+                  {{ [0, (states(energy_sensor) | float(0)) - (states(start_energy_helper) | float(0))] | max | round(2) }}
+                {% else %}
+                  -1
+                {% endif %}
+
+              has_price: >-
+                {{ has_energy_calc and price_sensor is string and price_sensor != ''
+                   and states(price_sensor) not in ['unknown', 'unavailable', 'none'] }}
+              estimated_cost: >-
+                {% if has_price %}
+                  {{ (kwh_used * (states(price_sensor) | float(0))) | round(2) }}
+                {% else %}
+                  -1
+                {% endif %}
+
+              finish_time_str: "{{ as_timestamp(now()) | timestamp_custom('%H:%M', True) }}"
+
+              report_title: >-
+                {% if lang == 'es' %}✅ {{ appliance_name }} ha terminado
+                {% elif lang == 'eu' %}✅ {{ appliance_name }} amaitu da
+                {% else %}✅ {{ appliance_name }} has finished{% endif %}
+
+              lines_list: >-
+                {% set ns = namespace(items=[]) %}
+                {% if lang == 'es' %}
+                  {% set ns.items = ns.items + ['⏱️ Duración: ' ~ duration_text ~ ' (fin a las ' ~ finish_time_str ~ ')'] %}
+                  {% if has_energy_calc %}
+                    {% set e_line = '⚡ Energía consumida: ' ~ kwh_used ~ ' kWh' %}
+                    {% if has_price %}{% set e_line = e_line ~ ' (~' ~ estimated_cost ~ ' ' ~ currency_symbol ~ ')' %}{% endif %}
+                    {% set ns.items = ns.items + [e_line] %}
+                  {% endif %}
+                {% elif lang == 'eu' %}
+                  {% set ns.items = ns.items + ['⏱️ Iraupena: ' ~ duration_text ~ ' (' ~ finish_time_str ~ '(e)tan amaituta)'] %}
+                  {% if has_energy_calc %}
+                    {% set e_line = '⚡ Kontsumitutako energia: ' ~ kwh_used ~ ' kWh' %}
+                    {% if has_price %}{% set e_line = e_line ~ ' (~' ~ estimated_cost ~ ' ' ~ currency_symbol ~ ')' %}{% endif %}
+                    {% set ns.items = ns.items + [e_line] %}
+                  {% endif %}
+                {% else %}
+                  {% set ns.items = ns.items + ['⏱️ Duration: ' ~ duration_text ~ ' (finished at ' ~ finish_time_str ~ ')'] %}
+                  {% if has_energy_calc %}
+                    {% set e_line = '⚡ Energy used: ' ~ kwh_used ~ ' kWh' %}
+                    {% if has_price %}{% set e_line = e_line ~ ' (~' ~ currency_symbol ~ estimated_cost ~ ')' %}{% endif %}
+                    {% set ns.items = ns.items + [e_line] %}
+                  {% endif %}
+                {% endif %}
+                {{ ns.items }}
+
+              mobile_msg: "{{ lines_list | join(html_br) }}"
+              nfandroidtv_msg: "{{ lines_list | join(crlf) }}"
+              tvoverlay_msg: "{{ lines_list | join('  |  ') }}"
+              persistent_msg: "{{ (lines_list | join(md_br)) ~ md_br ~ md_br ~ '<sub>🕒 ' ~ now().strftime('%Y-%m-%d %H:%M') ~ ' | v' ~ blueprint_version ~ '</sub>' }}"
+
+              tvoverlay_target_list: >-
+                {% if tvoverlay_targets | trim != '' %}
+                  {{ tvoverlay_targets.split(',') | map('trim') | reject('eq', '') | list }}
+                {% else %}
+                  []
+                {% endif %}
+
+              nfandroidtv_list: >-
+                {% if android_tv_entities is string and android_tv_entities != '' %}
+                  {{ [android_tv_entities] }}
+                {% elif android_tv_entities is iterable %}
+                  {{ android_tv_entities | list }}
+                {% else %}
+                  []
+                {% endif %}
+
+          # 1. Notificación persistente en Home Assistant
+          - if:
+              - condition: template
+                value_template: "{{ enable_persistent }}"
+            then:
+              - action: persistent_notification.create
+                data:
+                  notification_id: "{{ notif_tag }}"
+                  title: "{{ report_title }}"
+                  message: "{{ persistent_msg }}"
+
+          # 2. Notificación a dispositivos móviles
+          - repeat:
+              for_each: "{{ notify_devices }}"
+              sequence:
+                - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                  continue_on_error: true
+                  data:
+                    title: "{{ report_title }}"
+                    message: "{{ mobile_msg }}"
+                    data: >-
+                      {% set base = {
+                        'tag': notif_tag,
+                        'group': 'appliances',
+                        'channel': 'Appliances',
+                        'color': notification_color,
+                        'notification_icon': notification_icon,
+                        'clickAction': dashboard_path if dashboard_path != '' else '/lovelace/0',
+                        'url': dashboard_path if dashboard_path != '' else '/lovelace/0'
+                      } %}
+                      {% if notification_icon_url != '' %}
+                        {% set base = dict(base, icon_url=notification_icon_url) %}
+                      {% endif %}
+                      {{ base }}
+
+          # 3. Televisores Android TV (TvOverlay UI o Notifications for Android TV)
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
+                sequence:
+                  - repeat:
+                      for_each: "{{ tvoverlay_devices }}"
+                      sequence:
+                        - action: tvoverlay_ui.notify
+                          continue_on_error: true
+                          data: >-
+                            {% set tvd = {'device_id': repeat.item, 'title': report_title, 'message': tvoverlay_msg} %}
+                            {% if tvoverlay_icon_url | trim != '' %}
+                              {% set tvd = dict(tvd, icon=tvoverlay_icon_url) %}
+                            {% endif %}
+                            {{ tvd }}
+                  - repeat:
+                      for_each: "{{ tvoverlay_target_list }}"
+                      sequence:
+                        - action: tvoverlay_ui.notify
+                          continue_on_error: true
+                          data: >-
+                            {% set tvt = {'target': repeat.item, 'title': report_title, 'message': tvoverlay_msg} %}
+                            {% if tvoverlay_icon_url | trim != '' %}
+                              {% set tvt = dict(tvt, icon=tvoverlay_icon_url) %}
+                            {% endif %}
+                            {{ tvt }}
+
+              - conditions:
+                  - condition: template
+                    value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+                sequence:
+                  - repeat:
+                      for_each: "{{ nfandroidtv_list }}"
+                      sequence:
+                        - action: notify.send_message
+                          continue_on_error: true
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                          data:
+                            title: "{{ report_title }}"
+                            message: "{{ nfandroidtv_msg }}"
+
+          # 4. Servicio adicional opcional
+          - if:
+              - condition: template
+                value_template: "{{ custom_notify_service != '' }}"
+            then:
+              - action: "{{ custom_notify_service }}"
+                continue_on_error: true
+                data:
+                  title: "{{ report_title }}"
+                  message: "{{ mobile_msg }}"
+
+          # 5. Acciones personalizadas al finalizar
+          - choose: []
+            default: !input custom_action_finish
+
+          # 6. Recordatorios opcionales hasta abrir la puerta o alcanzar el máximo
+          - if:
+              - condition: template
+                value_template: "{{ enable_reminder }}"
+            then:
+              - repeat:
+                  count: "{{ max_reminders | int(2) }}"
+                  sequence:
+                    - delay: "{{ reminder_interval }}"
+                    - condition: template
+                      value_template: >-
+                        {{ not (door_sensor is string and door_sensor != '' and is_state(door_sensor, 'on')) }}
+                    - variables:
+                        rem_title: >-
+                          {% if lang == 'es' %}🔔 Recordatorio: {{ appliance_name }} sigue sin descargar
+                          {% elif lang == 'eu' %}🔔 Oroigarria: {{ appliance_name }} hustu gabe dago oraindik
+                          {% else %}🔔 Reminder: {{ appliance_name }} is still waiting to be unloaded{% endif %}
+                        rem_msg: >-
+                          {% if lang == 'es' %}Terminó a las {{ finish_time_str }} ({{ duration_text }}).
+                          {% elif lang == 'eu' %}{{ finish_time_str }}(e)tan amaitu zen ({{ duration_text }}).
+                          {% else %}Finished at {{ finish_time_str }} ({{ duration_text }}).{% endif %}
+                    - repeat:
+                        for_each: "{{ notify_devices }}"
+                        sequence:
+                          - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                            continue_on_error: true
+                            data:
+                              title: "{{ rem_title }}"
+                              message: "{{ rem_msg }}"
+                              data:
+                                tag: "{{ notif_tag }}"
+                                color: "{{ notification_color }}"
+                                notification_icon: "{{ notification_icon }}"
