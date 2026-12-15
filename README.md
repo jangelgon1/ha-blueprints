@@ -2,7 +2,7 @@
 
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5?style=for-the-badge&logo=home-assistant&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/Idiomas-ES--ES%20%7C%20EN--GB%20%7C%20EU-2EA44F?style=for-the-badge&logo=google-translate&logoColor=white)
-![Blueprints](https://img.shields.io/badge/Blueprints-6%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
+![Blueprints](https://img.shields.io/badge/Blueprints-7%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV%20%2F%20Fire%20TV-TvOverlay%20UI%20%26%20nfandroidtv-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-blueviolet?style=for-the-badge)
 
@@ -20,6 +20,7 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 | [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v171) | `v1.7.1` | Chequeo antes de acostarse con botones interactivos (apagar luces / armar alarma), consumo eléctrico del día y previsión de mañana en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
 | [📦 Ocupación Inteligente (Wasp in a Box)](#5--ocupación-inteligente--wasp-in-a-box-v120) | `v1.2.0` | Detección precisa de ocupación por puerta y movimiento con sensor de puerta invertido opcional, control automático de luces nocturnas/lux y alertas. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml) |
 | [🧺 Alerta de Electrodoméstico Finalizado](#6--alerta-de-electrodoméstico-finalizado--duración-y-energía-v110) | `v1.1.0` | Detecta inicio y fin por potencia (W), calcula duración, kWh y coste (€), con corte automático de corriente en reposo y recordatorio de descarga. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fappliance_finished_alert_multilang.yaml) |
+| [💡 Iluminación Inteligente por Sensor](#7--iluminación-inteligente-por-sensor--luz-nocturna-y-aviso-v100) | `v1.0.0` | Control completo por movimiento/presencia con brillo, Kelvin/RGB, aviso atenuado antes de apagar, modo Luz Nocturna, Bypass y avisos en móvil/TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fsensor_light_multilang.yaml) |
 
 ---
 
@@ -194,6 +195,33 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/appliance_finish
 
 ---
 
+### 7. 💡 Iluminación Inteligente por Sensor / Luz Nocturna y Aviso (`v1.0.0`)
+**Archivo:** `sensor_light_multilang.yaml`
+
+[![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fsensor_light_multilang.yaml)
+
+Control integral y moderno de iluminación por movimiento, presencia o programación horaria en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)**, sin necesidad de ayudantes intermedios complejos.
+
+#### ✨ Características principales
+* **Control de brillo, color y escenas:** Soporta múltiples sensores binarios o ayudantes `schedule`, ajuste de brillo (`%`), temperatura de color (`Kelvin`) o color `RGB`, transiciones de encendido/apagado y escenas o scripts opcionales al encender y al apagar.
+* **Aviso atenuado antes de apagar (*Dim Before OFF*):** Baja temporalmente el brillo durante unos segundos antes del apagado final para avisar visualmente y darte margen a moverte sin quedarte a oscuras.
+* **Modo Luz Nocturna automática:** Permite definir una franja horaria nocturna con iluminación suave, temperatura cálida (ej. `2200 K`), luces alternativas y retardo de apagado más breve.
+* **Condiciones ambientales y Bloqueo Manual (*Bypass*):**
+  * Filtro opcional por **elevación solar** (`sun.sun`), **sensor de luminosidad (`lux`)** y **zona de presencia** (evitando encendidos por mascotas cuando no hay nadie en casa).
+  * Interruptores de bloqueo (**Bypass**) con opción de auto-desactivación automática tras `X` minutos.
+* **Notificaciones opcionales en móvil y Android TV:** Permite activar avisos en `mobile_app`, **TvOverlay UI** y **Notifications for Android TV** al activarse la luz o únicamente cuando el panel de alarma está armado.
+
+#### 🛠️ Requisitos específicos
+* Al menos un sensor de movimiento/presencia (`binary_sensor`) o programación (`schedule`) y una o varias entidades de luz (`light`) o interruptor (`switch`).
+* **Opcional:** Sensor de iluminancia (`lux`), panel de alarma (`alarm_control_panel`), interruptores de bloqueo (`input_boolean` / `switch`) y **TvOverlay UI / Notifications for Android TV**.
+
+#### 🚀 Importación manual por URL
+```text
+https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/sensor_light_multilang.yaml
+```
+
+---
+
 ## ⚙️ Requisitos generales
 * **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts` y `calendar.get_events`).
 * **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, botones interactivos y borrado automático.
@@ -202,6 +230,7 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/appliance_finish
 ---
 
 ## 📝 Historial de versiones
+* **`sensor_light_multilang.yaml` `v1.0.0` (2026-12-15):** Nuevo blueprint multilingüe de iluminación inteligente por movimiento/presencia con brillo, Kelvin/RGB, aviso atenuado antes de apagar (*Dim Before OFF*), modo Luz Nocturna, Bypass con auto-apagado y notificaciones opcionales en móvil y Android TV.
 * **`appliance_finished_alert_multilang.yaml` `v1.1.0` (2026-12-15):** Añadida sección opcional de **corte automático de corriente en reposo** (`switch.turn_off`) tras un tiempo sin actividad configurable, con verificación de consumo bajo y notificación móvil opcional.
 * **`appliance_finished_alert_multilang.yaml` `v1.0.0` (2026-12-15):** Nuevo blueprint multilingüe para detección de fin de ciclo de electrodomésticos por potencia (`W`) con cálculo de duración, energía consumida (`kWh`), coste estimado (`€`), recordatorio de descarga y soporte dual para Android TV.
 * **`wasp_in_a_box_occupancy_multilang.yaml` `v1.2.0` (2026-12-14):** Añadido interruptor para invertir la lógica del sensor de puerta (`invert_door_sensor`), control automático de luces por ocaso/amanecer con desplazamiento en minutos o luminosidad (`lux`) y apagado al quedar libre.
