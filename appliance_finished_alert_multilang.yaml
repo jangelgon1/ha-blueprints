@@ -1,12 +1,13 @@
 blueprint:
-  name: 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (ES / EN-GB / EU) by jangelgon
+  name: 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (ES / EN-GB / EU)
   description: >-
-    **Version:** 1.0.0 (2026-12-15)
+    **Version:** 1.1.0 (2026-12-15)
     Detecta el inicio y la finalización de cualquier electrodoméstico (lavadora, lavavajillas, secadora, horno, etc.)
     mediante su sensor de potencia (W). Calcula automáticamente la duración total del ciclo, la energía consumida (kWh)
     y el coste estimado (€), enviando notificaciones en Español (ES), Inglés Británico (EN-GB) o Euskera (EU)
     a móviles (Android / iOS), panel persistente y televisores Android TV (TvOverlay UI y Notifications for Android TV).
-    Incluye recordatorio opcional hasta abrir la puerta del electrodoméstico y control de versiones para Blueprints Store.
+    Incluye recordatorio opcional hasta abrir la puerta, corte automático de corriente tras un tiempo en reposo
+    y control de versiones para Blueprints Store.
   domain: automation
   source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/appliance_finished_alert_multilang.yaml
   author: Personalizado para Home Assistant (ES / EN-GB / EU)
@@ -153,6 +154,46 @@ blueprint:
               multiple: false
               filter:
                 - domain: input_boolean
+
+    power_cutoff_section:
+      name: 🔌 Corte Automático de Corriente en Reposo (Opcional)
+      icon: mdi:power-plug-off-outline
+      collapsed: true
+      input:
+        enable_auto_cutoff:
+          name: Cortar la corriente tras finalizar el ciclo
+          description: >-
+            Apaga automáticamente el enchufe inteligente o interruptor tras permanecer sin actividad
+            durante el tiempo configurado después de terminar el programa.
+          default: false
+          selector:
+            boolean: {}
+        power_switch_entity:
+          name: Interruptor / Enchufe inteligente a apagar
+          description: >-
+            Entidad switch (enchufe inteligente, relé o magnetotérmico con corte) que alimenta el electrodoméstico.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: switch
+        cutoff_idle_delay:
+          name: Tiempo sin actividad antes de cortar la corriente
+          description: >-
+            Tiempo adicional en reposo (por debajo de la potencia de reposo) tras finalizar el ciclo
+            antes de apagar el interruptor.
+          default:
+            minutes: 10
+          selector:
+            duration:
+              enable_day: false
+        notify_on_cutoff:
+          name: Notificar al cortar la corriente
+          description: Envía un breve aviso al móvil cuando se desconecte la alimentación eléctrica.
+          default: true
+          selector:
+            boolean: {}
 
     reminder_section:
       name: 🔔 Recordatorio de Descarga (Opcional)
@@ -326,11 +367,11 @@ blueprint:
           selector:
             action: {}
 
-mode: single
+mode: restart
 max_exceeded: silent
 
 variables:
-  blueprint_version: "1.0.0"
+  blueprint_version: "1.1.0"
   lang: !input language
   appliance_name: !input appliance_name
   power_sensor: !input power_sensor
@@ -344,6 +385,10 @@ variables:
   start_time_helper: !input start_time_helper
   start_energy_helper: !input start_energy_helper
   running_state_helper: !input running_state_helper
+  enable_auto_cutoff: !input enable_auto_cutoff
+  power_switch_entity: !input power_switch_entity
+  cutoff_idle_delay: !input cutoff_idle_delay
+  notify_on_cutoff: !input notify_on_cutoff
   enable_reminder: !input enable_reminder
   door_sensor: !input door_sensor
   reminder_interval: !input reminder_interval
@@ -647,36 +692,77 @@ action:
           - choose: []
             default: !input custom_action_finish
 
-          # 6. Recordatorios opcionales hasta abrir la puerta o alcanzar el máximo
-          - if:
-              - condition: template
-                value_template: "{{ enable_reminder }}"
-            then:
-              - repeat:
-                  count: "{{ max_reminders | int(2) }}"
-                  sequence:
-                    - delay: "{{ reminder_interval }}"
-                    - condition: template
-                      value_template: >-
-                        {{ not (door_sensor is string and door_sensor != '' and is_state(door_sensor, 'on')) }}
-                    - variables:
-                        rem_title: >-
-                          {% if lang == 'es' %}🔔 Recordatorio: {{ appliance_name }} sigue sin descargar
-                          {% elif lang == 'eu' %}🔔 Oroigarria: {{ appliance_name }} hustu gabe dago oraindik
-                          {% else %}🔔 Reminder: {{ appliance_name }} is still waiting to be unloaded{% endif %}
-                        rem_msg: >-
-                          {% if lang == 'es' %}Terminó a las {{ finish_time_str }} ({{ duration_text }}).
-                          {% elif lang == 'eu' %}{{ finish_time_str }}(e)tan amaitu zen ({{ duration_text }}).
-                          {% else %}Finished at {{ finish_time_str }} ({{ duration_text }}).{% endif %}
-                    - repeat:
-                        for_each: "{{ notify_devices }}"
-                        sequence:
-                          - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
-                            continue_on_error: true
-                            data:
-                              title: "{{ rem_title }}"
-                              message: "{{ rem_msg }}"
+          # 6. Tareas posteriores en paralelo: corte automático de corriente y recordatorios de descarga
+          - parallel:
+              # Rama A: Corte automático de corriente tras tiempo sin actividad
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ enable_auto_cutoff and power_switch_entity is string and power_switch_entity != '' }}
+                then:
+                  - delay: "{{ cutoff_idle_delay }}"
+                  - condition: numeric_state
+                    entity_id: !input power_sensor
+                    below: !input stop_power_threshold
+                  - action: switch.turn_off
+                    target:
+                      entity_id: "{{ power_switch_entity }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ notify_on_cutoff }}"
+                    then:
+                      - variables:
+                          cutoff_title: >-
+                            {% if lang == 'es' %}🔌 {{ appliance_name }} desconectado
+                            {% elif lang == 'eu' %}🔌 {{ appliance_name }} deskonektatuta
+                            {% else %}🔌 {{ appliance_name }} powered off{% endif %}
+                          cutoff_msg: >-
+                            {% if lang == 'es' %}Se ha cortado la corriente tras permanecer sin actividad.
+                            {% elif lang == 'eu' %}Korrontea moztu da jarduerarik gabe egon ondoren.
+                            {% else %}Power has been cut off after remaining idle.{% endif %}
+                      - repeat:
+                          for_each: "{{ notify_devices }}"
+                          sequence:
+                            - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                              continue_on_error: true
                               data:
-                                tag: "{{ notif_tag }}"
-                                color: "{{ notification_color }}"
-                                notification_icon: "{{ notification_icon }}"
+                                title: "{{ cutoff_title }}"
+                                message: "{{ cutoff_msg }}"
+                                data:
+                                  tag: "{{ notif_tag ~ '_cutoff' }}"
+                                  color: "{{ notification_color }}"
+                                  notification_icon: "mdi:power-plug-off"
+
+              # Rama B: Recordatorios opcionales hasta abrir la puerta o alcanzar el máximo
+              - if:
+                  - condition: template
+                    value_template: "{{ enable_reminder }}"
+                then:
+                  - repeat:
+                      count: "{{ max_reminders | int(2) }}"
+                      sequence:
+                        - delay: "{{ reminder_interval }}"
+                        - condition: template
+                          value_template: >-
+                            {{ not (door_sensor is string and door_sensor != '' and is_state(door_sensor, 'on')) }}
+                        - variables:
+                            rem_title: >-
+                              {% if lang == 'es' %}🔔 Recordatorio: {{ appliance_name }} sigue sin descargar
+                              {% elif lang == 'eu' %}🔔 Oroigarria: {{ appliance_name }} hustu gabe dago oraindik
+                              {% else %}🔔 Reminder: {{ appliance_name }} is still waiting to be unloaded{% endif %}
+                            rem_msg: >-
+                              {% if lang == 'es' %}Terminó a las {{ finish_time_str }} ({{ duration_text }}).
+                              {% elif lang == 'eu' %}{{ finish_time_str }}(e)tan amaitu zen ({{ duration_text }}).
+                              {% else %}Finished at {{ finish_time_str }} ({{ duration_text }}).{% endif %}
+                        - repeat:
+                            for_each: "{{ notify_devices }}"
+                            sequence:
+                              - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                                continue_on_error: true
+                                data:
+                                  title: "{{ rem_title }}"
+                                  message: "{{ rem_msg }}"
+                                  data:
+                                    tag: "{{ notif_tag }}"
+                                    color: "{{ notification_color }}"
+                                    notification_icon: "{{ notification_icon }}"
