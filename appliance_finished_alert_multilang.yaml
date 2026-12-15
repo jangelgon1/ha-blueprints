@@ -1,5 +1,5 @@
 blueprint:
-  name: 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (ES / EN-GB / EU)
+  name: 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (ES / EN-GB / EU) by jangelgon
   description: >-
     **Version:** 1.0.0 (2026-12-15)
     Detecta el inicio y la finalización de cualquier electrodoméstico (lavadora, lavavajillas, secadora, horno, etc.)
