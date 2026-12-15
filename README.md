@@ -19,7 +19,7 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 | [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v220) | `v2.2.0` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
 | [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v171) | `v1.7.1` | Chequeo antes de acostarse con botones interactivos (apagar luces / armar alarma), consumo eléctrico del día y previsión de mañana en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
 | [📦 Ocupación Inteligente (Wasp in a Box)](#5--ocupación-inteligente--wasp-in-a-box-v120) | `v1.2.0` | Detección precisa de ocupación por puerta y movimiento con sensor de puerta invertido opcional, control automático de luces nocturnas/lux y alertas. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml) |
-| [🧺 Alerta de Electrodoméstico Finalizado](#6--alerta-de-electrodoméstico-finalizado--duración-y-energía-v100) | `v1.0.0` | Detecta el inicio y fin por potencia (W), calcula duración, kWh consumidos y coste estimado (€), con recordatorio hasta abrir la puerta. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fappliance_finished_alert_multilang.yaml) |
+| [🧺 Alerta de Electrodoméstico Finalizado](#6--alerta-de-electrodoméstico-finalizado--duración-y-energía-v110) | `v1.1.0` | Detecta inicio y fin por potencia (W), calcula duración, kWh y coste (€), con corte automático de corriente en reposo y recordatorio de descarga. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fappliance_finished_alert_multilang.yaml) |
 
 ---
 
@@ -162,7 +162,7 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/wasp_in_a_box_oc
 
 ---
 
-### 6. 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (`v1.0.0`)
+### 6. 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (`v1.1.0`)
 **Archivo:** `appliance_finished_alert_multilang.yaml`
 
 [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fappliance_finished_alert_multilang.yaml)
@@ -177,13 +177,15 @@ Detecta automáticamente el inicio y la finalización de cualquier electrodomés
   * Muestra el tiempo total empleado (`1 h 42 min`) y la hora exacta de finalización.
   * Calcula los **`kWh` consumidos** durante el ciclo restando la lectura inicial a la lectura actual de tu sensor de energía (`energy`).
   * Si vinculas opcionalmente tu sensor de precio eléctrico (ej. `sensor.pvpc`), calcula también el **coste estimado (`€`)** del lavado.
+* **Corte automático de corriente en reposo (Opcional):**
+  * Permite desconectar automáticamente un interruptor o enchufe inteligente (`switch`) tras permanecer en reposo durante un tiempo configurable (ej. `10 min`) después de terminar el programa, verificando previamente que el consumo siga bajo y enviando un aviso opcional al móvil.
 * **Recordatorio opcional de descarga:** Envía recordatorios periódicos si no se abre la puerta del electrodoméstico tras finalizar, y borra la notificación automáticamente en cuanto abres la puerta (`door_sensor`).
 * **Soporte multilingüe (`ES` / `EN-GB` / `EU`) y multicanal:** Compatible con dispositivos móviles (`mobile_app`), panel persistente de Home Assistant, **TvOverlay UI** (resumen separado por `|`), **Notifications for Android TV** (saltos de línea reales) y acciones personalizadas al iniciar o terminar.
 
 #### 🛠️ Requisitos específicos
 * Un sensor de potencia (`sensor` con `device_class: power` en `W`) del enchufe inteligente o magnetotérmico del electrodoméstico.
 * **Un ayudante obligatorio (`input_datetime`):** De tipo *Fecha y Hora* para almacenar cuándo comenzó el ciclo.
-* **Ayudantes opcionales:** Un `input_number` (mín. `0`, máx. `999999`, paso `0.001`) si deseas calcular los `kWh` consumidos por ciclo, y un `input_boolean` para reflejar en tu panel si el electrodoméstico está en marcha.
+* **Ayudantes y entidades opcionales:** Un `input_number` (mín. `0`, máx. `999999`, paso `0.001`) para calcular los `kWh` consumidos por ciclo, un `input_boolean` para reflejar el estado en marcha y una entidad `switch` si activas el corte automático de corriente.
 
 #### 🚀 Importación manual por URL
 ```text
@@ -200,6 +202,7 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/appliance_finish
 ---
 
 ## 📝 Historial de versiones
+* **`appliance_finished_alert_multilang.yaml` `v1.1.0` (2026-12-15):** Añadida sección opcional de **corte automático de corriente en reposo** (`switch.turn_off`) tras un tiempo sin actividad configurable, con verificación de consumo bajo y notificación móvil opcional.
 * **`appliance_finished_alert_multilang.yaml` `v1.0.0` (2026-12-15):** Nuevo blueprint multilingüe para detección de fin de ciclo de electrodomésticos por potencia (`W`) con cálculo de duración, energía consumida (`kWh`), coste estimado (`€`), recordatorio de descarga y soporte dual para Android TV.
 * **`wasp_in_a_box_occupancy_multilang.yaml` `v1.2.0` (2026-12-14):** Añadido interruptor para invertir la lógica del sensor de puerta (`invert_door_sensor`), control automático de luces por ocaso/amanecer con desplazamiento en minutos o luminosidad (`lux`) y apagado al quedar libre.
 * **`nightly_security_energy_summary.yaml` `v1.7.1` (2026-12-13):** Soporte dual para **TvOverlay UI** (4 datos clave separados por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales `
