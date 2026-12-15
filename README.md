@@ -2,11 +2,11 @@
 
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5?style=for-the-badge&logo=home-assistant&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/Idiomas-ES--ES%20%7C%20EN--GB%20%7C%20EU-2EA44F?style=for-the-badge&logo=google-translate&logoColor=white)
-![Blueprints](https://img.shields.io/badge/Blueprints-5%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
-![Android TV](https://img.shields.io/badge/TvOverlay%20UI%20%26%20Android%20TV-Soportado-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Blueprints](https://img.shields.io/badge/Blueprints-6%20Disponibles-orange?style=for-the-badge&logo=yaml&logoColor=white)
+![Android TV](https://img.shields.io/badge/Android%20TV%20%2F%20Fire%20TV-TvOverlay%20UI%20%26%20nfandroidtv-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Blueprints Store](https://img.shields.io/badge/Blueprints%20Store-Compatible-blueviolet?style=for-the-badge)
 
-Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles interactivas (Android / iOS), televisores **Android TV / Fire TV** (soporte dual para **TvOverlay UI** y **Notifications for Android TV**) y panel de escritorio.
+Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (`2024.12.0+`), diseñados con soporte multilingüe (**Español de España**, **Inglés Británico** y **Euskera**) y optimizados para notificaciones móviles interactivas (Android / iOS), televisores **Android TV / Fire TV** (**TvOverlay UI** y **Notifications for Android TV**) y panel de escritorio.
 
 ---
 
@@ -14,11 +14,12 @@ Colección de planos (*Blueprints*) listos para importar en **Home Assistant** (
 
 | Blueprint | Versión | Descripción breve | Importación directa |
 | :--- | :---: | :--- | :---: |
-| [☀️ Informe Meteorológico AEMET + Meteoalarm](#1--informe-meteorológico-diario-aemet--meteoalarm-v210) | `v2.1.0` | Parte diario completo (temperatura, sensación térmica, UV, viento, lluvia/nieve), alertas urgentes de Meteoalarm y envío dual a TvOverlay UI / Android TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fweather_report_aemet_multilang.yaml) |
-| [🚪 Notificación de Puerta / Ventana Abierta](#2--notificación-de-puerta--ventana-abierta-v220) | `v2.2.0` | Aviso multilingüe en móvil y TvOverlay UI / Android TV cuando una puerta, ventana o grupo queda abierto, con recordatorios y borrado automático al cerrar. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fcontact_sensor_left_open_multilang.yaml) |
-| [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v220) | `v2.2.0` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario en móvil y TvOverlay UI / TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
-| [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v171) | `v1.7.1` | Chequeo antes de acostarse con botones interactivos (apagar luces / armar alarma), consumo eléctrico del día y previsión de mañana en móvil y TvOverlay UI / TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
-| [🐝 Ocupación de Habitación — Wasp in a Box](#5--ocupación-de-habitación--wasp-in-a-box-v120) | `v1.2.0` | Detección real de ocupación (puerta + movimiento con opción de sensor invertido), encendido nocturno/lux de luces hasta quedar libre y avisos opcionales en móvil/TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml) |
+| [☀️ Informe Meteorológico AEMET + Meteoalarm](#1--informe-meteorológico-diario-aemet--meteoalarm-v210) | `v2.1.0` | Parte diario completo (temperatura, sensación térmica, UV, viento, lluvia/nieve), alertas urgentes en tiempo real de Meteoalarm y envío dual a Android TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fweather_report_aemet_multilang.yaml) |
+| [🚪 Notificación de Puerta / Ventana Abierta](#2--notificación-de-puerta--ventana-abierta-v220) | `v2.2.0` | Aviso multilingüe en móvil y Android TV cuando una puerta, ventana o grupo de sensores queda abierto, con recordatorios y borrado automático al cerrar. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fcontact_sensor_left_open_multilang.yaml) |
+| [🤖 Agente IA Resumen Diario / Agenda & Tiempo](#3--agente-ia-resumen-diario--agenda--tiempo-v220) | `v2.2.0` | Briefing matinal redactado por IA (Ollama, Gemini, OpenAI) combinando tiempo, alertas Meteoalarm y eventos de calendario en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fdaily_ai_agent_multilang.yaml) |
+| [🌙 Resumen Nocturno de Seguridad, Energía y Mañana](#4--resumen-nocturno-de-seguridad-energía-y-mañana-v171) | `v1.7.1` | Chequeo antes de acostarse con botones interactivos (apagar luces / armar alarma), consumo eléctrico del día y previsión de mañana en móvil y TV. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fnightly_security_energy_summary.yaml) |
+| [📦 Ocupación Inteligente (Wasp in a Box)](#5--ocupación-inteligente--wasp-in-a-box-v120) | `v1.2.0` | Detección precisa de ocupación por puerta y movimiento con sensor de puerta invertido opcional, control automático de luces nocturnas/lux y alertas. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml) |
+| [🧺 Alerta de Electrodoméstico Finalizado](#6--alerta-de-electrodoméstico-finalizado--duración-y-energía-v100) | `v1.0.0` | Detecta el inicio y fin por potencia (W), calcula duración, kWh consumidos y coste estimado (€), con recordatorio hasta abrir la puerta. | [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fappliance_finished_alert_multilang.yaml) |
 
 ---
 
@@ -41,18 +42,14 @@ Genera informes meteorológicos diarios y alertas urgentes en tiempo real combin
 * **Notificaciones inteligentes divididas en móvil (Android / iOS):**
   * **Notificación 1 (Parte diario):** Resumen meteorológico limpio con iconos, avatar e imagen opcional (radar o cámara).
   * **Notificación 2 (Alertas y precipitación):** Se envía únicamente cuando hay previsión de lluvia, nieve o una alerta activa en **Meteoalarm**, con prioridad alta (`time-sensitive` / `high`) en caso de alerta meteorológica.
-* **Soporte dual optimizado para Android TV / Fire TV:**
-  * **TvOverlay UI (`tvoverlay_ui.notify`):** Envía los 4 datos clave separados por barras (`Estado y temp | Mín/Máx | Lluvia y viento | Meteoalarm o UV`) para una lectura limpia dentro de las 4 líneas de la tarjeta en pantalla, admitiendo selector visual de dispositivos o identificadores estables (`target`) e icono HTTP/HTTPS.
-  * **Notifications for Android TV (`notify.send_message`):** Envía el parte meteorológico completo con saltos de línea reales por elemento.
-  * Incluye opción para mostrar avisos en TV **únicamente en alertas urgentes de Meteoalarm**.
+* **Soporte dual para Android TV / Fire TV:** Permite elegir entre **TvOverlay UI** (`tvoverlay_ui.notify` con los 4 datos clave separados por `|` e identificador estable `target`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales), incluyendo opción de enviar solo alertas urgentes de Meteoalarm.
 * **Disparo automático en tiempo real por Meteoalarm:** Si se activa una alerta nueva o cambia su titular/nivel de gravedad fuera de horario, envía un aviso inmediato sin esperar al parte diario.
 * **Notificación persistente en Home Assistant:** Formato estructurado en Markdown compatible con el panel web y escritorio.
-* **Múltiples disparadores:** Hora programada, etiqueta NFC, interruptor auxiliar (`input_boolean`) o cambio de estado/titular en Meteoalarm.
 
 #### 🛠️ Requisitos específicos
 * **Integración AEMET OpenData** (o cualquier entidad `weather` compatible con pronósticos diarios y horarios).
 * **Integración Meteoalarm** *(opcional, recomendada para avisos meteorológicos oficiales)*.
-* **Integración TvOverlay UI (`tvoverlay_ui`)** o **Notifications for Android TV / Fire TV (`nfandroidtv`)** *(opcional, para mostrar avisos en televisión)*.
+* **TvOverlay UI** o **Notifications for Android TV / Fire TV** *(opcional)*.
 
 #### 🚀 Importación manual por URL
 ```text
@@ -71,13 +68,13 @@ Notifica en móvil y televisores Android TV cuando una puerta, ventana, frigorí
 #### ✨ Características principales
 * **Soporte multilingüe nativo:** Mensajes dinámicos en Español (`es`), Inglés Británico (`en`) y Euskera (`eu`), incluyendo cálculo de minutos transcurridos en recordatorios repetidos.
 * **Soporte para grupos de sensores:** Enumera automáticamente las entidades abiertas dentro de un grupo (`binary_sensor` group) con la conjunción propia de cada idioma (`y`, `&`, `eta`).
-* **Soporte dual optimizado para Android TV / Fire TV:** Permite elegir entre **TvOverlay UI** (con selector de dispositivo, identificador estable `target` e icono URL opcional) y **Notifications for Android TV** (`notify.send_message`).
+* **Soporte dual para Android TV / Fire TV:** Compatible tanto con **TvOverlay UI** (selector de dispositivo o `target` estable e icono externo URL) como con **Notifications for Android TV** (`notify.send_message`).
 * **Borrado automático al cerrar:** Retira la notificación del teléfono (y del panel persistente de Home Assistant si está activado) tras cerrarse el sensor.
 * **Configuración visual moderna:** Selector directo de dispositivos móviles, secciones colapsables, iconos MDI, colores en Android, niveles de interrupción en iOS y acciones personalizadas al abrir o cerrar.
 
 #### 🛠️ Requisitos específicos
 * Al menos una entidad `binary_sensor` (puerta, ventana, frigorífico o grupo de sensores) o `input_boolean`.
-* **Integración TvOverlay UI (`tvoverlay_ui`)** o **Notifications for Android TV / Fire TV (`nfandroidtv`)** *(opcional)*.
+* **TvOverlay UI** o **Notifications for Android TV / Fire TV** *(opcional)*.
 
 #### 🚀 Importación manual por URL
 ```text
@@ -97,18 +94,13 @@ Tu asistente diario impulsado por Inteligencia Artificial en **Español (ES)**, 
 * **Prompts multilingües optimizados de serie:** Genera el briefing en Español (`es`), Inglés Británico (`en`) o Euskera (`eu`) sin necesidad de configurar instrucciones manualmente, o permite definir un *prompt* personalizado.
 * **Contexto diario completo:**
   * Pronóstico meteorológico diario (`weather.get_forecasts`) con estado actual, temperatura actual/mínima/máxima, humedad, viento y probabilidad/cantidad de precipitación.
-  * Det detección de alertas activas de **Meteoalarm** (severidad, titular y descripción) elevando automáticamente la prioridad en móvil (`high`).
+  * Detección de alertas activas de **Meteoalarm** (severidad, titular y descripción) elevando automáticamente la prioridad en móvil (`high`).
   * Lectura y formateo limpio de múltiples **calendarios** (`calendar.get_events`) en un rango horario configurable, destacando citas y cumpleaños u omitiendo la sección si no hay eventos.
-  * Contextualización geográfica mediante entidad `zone` o nombre de localidad personalizado.
-* **Soporte dual optimizado para Android TV / Fire TV:**
-  * **TvOverlay UI (`tvoverlay_ui.notify`):** Muestra una tarjeta compacta de 4 datos clave separados por barras (`Tiempo y temp | Lluvia | Agenda del día | Meteoalarm`).
-  * **Notifications for Android TV (`notify.send_message`):** Envía el resumen completo redactado por la IA con saltos de línea reales.
-* **Notificaciones enriquecidas en móvil y escritorio:** Selector visual de dispositivos móviles (`mobile_app`), servicio adicional opcional, icono de barra de estado, avatar lateral, imagen adjunta y notificación persistente.
-* **Disparadores:** Hora programada diaria e interruptor virtual (`input_boolean`) para pruebas o lanzamiento manual.
+* **Notificaciones enriquecidas en móvil y TV:** Selector visual de dispositivos móviles (`mobile_app`), soporte dual para **TvOverlay UI** (resumen compacto de 4 datos clave separado por `|`) y **Notifications for Android TV** (texto completo con saltos de línea), icono, avatar, imagen adjunta y notificación persistente.
 
 #### 🛠️ Requisitos específicos
 * **Agente de Conversación (`conversation_agent`)** configurado en Home Assistant (por ejemplo: **Ollama**, **Google Gemini**, **OpenAI** o **Anthropic**). *(Nota: Si usas Ollama en local, se recomienda desactivar el control de dispositivos en ese agente para evitar errores de preparación de API).*
-* **Entidad meteorológica (`weather`)** y, opcionalmente, **Meteoalarm** (`binary_sensor`), **Calendarios** (`calendar`) y **TvOverlay UI** o **Notifications for Android TV**.
+* **Entidad meteorológica (`weather`)** y, opcionalmente, **Meteoalarm** (`binary_sensor`), **Calendarios** (`calendar`) y **TvOverlay UI / Notifications for Android TV**.
 
 #### 🚀 Importación manual por URL
 ```text
@@ -129,16 +121,13 @@ Envía un parte nocturno completo antes de acostarse en **Español (ES)**, **Ing
   * **💡 Apagar luces (`Apagar luces` / `Turn off lights` / `Argiak itzali`):** Aparece automáticamente si quedó alguna luz o enchufe vigilado encendido y los apaga con un toque.
   * **🛡️ Armar alarma (`Armar alarma` / `Arm alarm` / `Alarma armatu`):** Aparece si el panel de alarma está desarmado y la arma en el modo elegido (`noche`, `casa` o `ausente`, con soporte opcional de PIN).
   * **🌙 Buenas noches (`Buenas noches` / `Goodnight all` / `Gabon dena egin`):** Si hay luces encendidas y la alarma está desarmada, ejecuta ambas acciones a la vez y confirma en el teléfono.
-* **Soporte dual optimizado para Android TV / Fire TV:**
-  * **TvOverlay UI (`tvoverlay_ui.notify`):** Muestra un resumen compacto de los 4 datos clave separados por barras (`Accesos | Alarma | Consumo hoy | Mañana`) adaptado al límite de 4 líneas de TvOverlay.
-  * **Notifications for Android TV (`notify.send_message`):** Envía el desglose completo con saltos de línea reales por elemento.
-* **Revisión de seguridad y accesos:** Comprueba puertas, ventanas o cerraduras (`binary_sensor` / `lock`) y el estado del panel de alarma (`Alarmo` / `alarm_control_panel`). Si detecta algún acceso abierto, alarma desarmada o alerta meteorológica activa, cambia automáticamente el color del aviso a rojo en móvil, el icono a `mdi:shield-alert` y eleva la prioridad a urgente.
+* **Revisión de seguridad y accesos:** Comprueba puertas, ventanas o cerraduras (`binary_sensor` / `lock`) y el estado del panel de alarma (`Alarmo` / `alarm_control_panel`).
 * **Control de luces, enchufes y electrodomésticos:** Lista luces o interruptores encendidos y detecta electrodomésticos en marcha (lavadora, lavavajillas, secadora, horno) mediante sensores de potencia (`W`) con umbral configurable o sensores binarios.
 * **Balance eléctrico del día:** Muestra la energía consumida (`kWh`) y el coste acumulado del día (`€`, compatible con PVPC / e-data), además de adelantar opcionalmente el precio mínimo eléctrico para mañana.
-* **Adelanto meteorológico para mañana:** Resume estado del cielo, temperaturas mínima/máxima y probabilidad de precipitación para el día siguiente junto con avisos activos de **Meteoalarm**.
+* **Adelanto meteorológico para mañana y soporte dual de TV:** Resume el tiempo de mañana y alertas de **Meteoalarm**, enviando a **TvOverlay UI** (4 datos clave separados por `|`) o **Notifications for Android TV** (listado completo con saltos de línea).
 
 #### 🛠️ Requisitos específicos
-* Todos los grupos de sensores son opcionales: activa únicamente los bloques que utilices (accesos, alarma, luces, consumo/coste eléctrico, entidad `weather`, `Meteoalarm`, **TvOverlay UI** o **Notifications for Android TV**).
+* Todos los grupos de sensores son opcionales: activa únicamente los bloques que utilices (accesos, alarma, luces, consumo/coste eléctrico, entidad `weather`, `Meteoalarm`, `TvOverlay UI` o `Notifications for Android TV`).
 
 #### 🚀 Importación manual por URL
 ```text
@@ -147,34 +136,24 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/nightly_security
 
 ---
 
-### 5. 🐝 Ocupación de Habitación — Wasp in a Box (`v1.2.0`)
+### 5. 📦 Ocupación Inteligente / Wasp in a Box (`v1.2.0`)
 **Archivo:** `wasp_in_a_box_occupancy_multilang.yaml`
 
 [![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fwasp_in_a_box_occupancy_multilang.yaml)
 
-Implementa el principio **"Wasp in a Box"** (*avispa en una caja*) en **Español (ES)**, **Inglés Británico (EN-GB)** o **Euskera (EU)** para detectar de forma fiable si una habitación está ocupada combinando un sensor de puerta y un sensor de movimiento/presencia, encendiendo las luces de noche o con baja luminosidad y manteniéndolas encendidas hasta que la estancia quede libre.
+Implementa el principio ***Wasp in a Box*** para detectar de forma fiable si una habitación o estancia sigue ocupada combinando un sensor de puerta y un sensor de movimiento (manteniendo la ocupación activa incluso si el sensor de movimiento deja de detectar actividad mientras la puerta permanezca cerrada).
 
 #### ✨ Características principales
-* **Lógica precisa *Wasp in a Box* con opción de sensor invertido:**
-  * Marca la estancia como ocupada (`on`) al abrirse la puerta o detectarse movimiento.
-  * Mantiene la ocupación activa si la puerta está cerrada y hubo movimiento previo dentro de la estancia (evitando que se apaguen las luces aunque permanezcas quieto).
-  * Libera la ocupación (`off`) cuando cesa el movimiento con la puerta abierta, tras cerrarse la puerta sin movimiento posterior, o si la puerta queda abierta sin actividad tras un tiempo configurable.
-  * Incluye interruptor **`Invertir lógica del sensor de puerta`** para sensores magnéticos cuyo estado interno sea `on` cerrada y `off` abierta.
-* **Control automático de iluminación integrado (opcional):**
-  * Permite seleccionar luces o interruptores (`light` / `switch`) y definir el porcentaje de brillo inicial.
-  * **Filtro solar configurable (`night_only` por defecto):** Enciende las luces únicamente de noche tomando `sun.sun` con desplazamiento personalizable en minutos respecto al **ocaso** (`sunset_offset_minutes`) y al **amanecer** (`sunrise_offset_minutes`), o bien por **sensor de luminosidad (`lux`)**, combinación de ambos o 24 horas.
-  * Mantiene las luces encendidas durante toda la ocupación y las apaga automáticamente al liberarse la estancia.
-* **Acciones extra personalizadas:** Bloques opcionales para ejecutar acciones adicionales al ocuparse o liberarse la estancia (climatización, música, escenas).
-* **Notificaciones inteligentes y modo vigilancia (`ES` / `EN-GB` / `EU`):**
-  * **Modos flexibles:** Desactivadas por defecto (ideal para habitaciones de paso), solo al detectarse ocupación, o tanto al ocupar como al liberar.
-  * **Filtro opcional de alarma:** Si vinculas un panel `alarm_control_panel`, las notificaciones solo se envían cuando la alarma esté armada.
-* **Soporte dual para Android TV / Fire TV:** Compatible tanto con **TvOverlay UI** (`tvoverlay_ui.notify`, con selector visual de dispositivo o identificador estable `target` e icono URL) como con **Notifications for Android TV** (`notify.send_message`).
+* **Lógica completa *Wasp in a Box* con puerta invertida opcional:** Incluye el interruptor **`Invertir lógica del sensor de puerta`** (`invert_door_sensor`) para sensores que reportan `off` al abrirse y `on` al cerrarse.
+* **Control automático de luces nocturnas / poca luz (`lux`):**
+  * Enciende las luces o interruptores seleccionados al detectarse ocupación y los mantiene encendidos hasta que la estancia queda libre.
+  * Permite restringir el encendido automático únicamente a horas nocturnas (`sun.sun` con minutos de desplazamiento configurables para el **ocaso** y el **amanecer**), por debajo de un umbral de **luminosidad (`lux`)**, o ambos.
+* **Notificaciones multilingües (`ES` / `EN-GB` / `EU`) y modo vigilancia:** Permite desactivar avisos, notificar solo al detectarse ocupación o al ocupar y liberar, con filtro opcional para notificar solo cuando el panel de alarma está armado.
+* **Soporte dual para TV y acciones extra:** Compatible con **TvOverlay UI**, **Notifications for Android TV**, móviles (`mobile_app`), notificación persistente y acciones personalizadas adicionales.
 
 #### 🛠️ Requisitos específicos
-* Un sensor magnético de puerta (`binary_sensor` o grupo) y un sensor de movimiento (`binary_sensor` o grupo).
-* Dos ayudantes creados en **Ajustes → Dispositivos y servicios → Ayudantes**:
-  * Un **Alternar** (`input_boolean`) para almacenar el estado de ocupación de la habitación.
-  * Una **Fecha y/u hora** (`input_datetime` con fecha y hora) para registrar el último movimiento detectado.
+* Un sensor de puerta (`binary_sensor` o `input_boolean`) y un sensor de movimiento (`binary_sensor` o `input_boolean`).
+* **Dos ayudantes (Helpers):** Un `input_boolean` para guardar el estado de ocupación de la estancia y un `input_datetime` (fecha y hora) para registrar el último movimiento.
 
 #### 🚀 Importación manual por URL
 ```text
@@ -183,17 +162,48 @@ https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/wasp_in_a_box_oc
 
 ---
 
+### 6. 🧺 Alerta de Electrodoméstico Finalizado / Duración y Energía (`v1.0.0`)
+**Archivo:** `appliance_finished_alert_multilang.yaml`
+
+[![Importar plano en Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Fjangelgon1%2Fha-blueprints%2Fmain%2Fappliance_finished_alert_multilang.yaml)
+
+Detecta automáticamente el inicio y la finalización de cualquier electrodoméstico (lavadora, lavavajillas, secadora, horno, etc.) mediante su sensor de potencia (`W`) y calcula el tiempo total empleado, la energía consumida (`kWh`) y el coste estimado (`€`).
+
+#### ✨ Características principales
+* **Detección inteligente por potencia (`W`):**
+  * Confirma el arranque cuando el consumo supera el umbral configurado (ej. `> 10 W` durante `30 s`) y guarda automáticamente la hora de inicio y la lectura inicial del contador eléctrico.
+  * Confirma la finalización cuando el consumo cae por debajo del umbral de reposo (ej. `< 4 W` durante `3 min`), evitando falsos avisos durante las pausas normales entre aclarados o centrifugados.
+* **Cálculo exacto de duración, consumo y coste:**
+  * Muestra el tiempo total empleado (`1 h 42 min`) y la hora exacta de finalización.
+  * Calcula los **`kWh` consumidos** durante el ciclo restando la lectura inicial a la lectura actual de tu sensor de energía (`energy`).
+  * Si vinculas opcionalmente tu sensor de precio eléctrico (ej. `sensor.pvpc`), calcula también el **coste estimado (`€`)** del lavado.
+* **Recordatorio opcional de descarga:** Envía recordatorios periódicos si no se abre la puerta del electrodoméstico tras finalizar, y borra la notificación automáticamente en cuanto abres la puerta (`door_sensor`).
+* **Soporte multilingüe (`ES` / `EN-GB` / `EU`) y multicanal:** Compatible con dispositivos móviles (`mobile_app`), panel persistente de Home Assistant, **TvOverlay UI** (resumen separado por `|`), **Notifications for Android TV** (saltos de línea reales) y acciones personalizadas al iniciar o terminar.
+
+#### 🛠️ Requisitos específicos
+* Un sensor de potencia (`sensor` con `device_class: power` en `W`) del enchufe inteligente o magnetotérmico del electrodoméstico.
+* **Un ayudante obligatorio (`input_datetime`):** De tipo *Fecha y Hora* para almacenar cuándo comenzó el ciclo.
+* **Ayudantes opcionales:** Un `input_number` (mín. `0`, máx. `999999`, paso `0.001`) si deseas calcular los `kWh` consumidos por ciclo, y un `input_boolean` para reflejar en tu panel si el electrodoméstico está en marcha.
+
+#### 🚀 Importación manual por URL
+```text
+https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/appliance_finished_alert_multilang.yaml
+```
+
+---
+
 ## ⚙️ Requisitos generales
-* **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts`, `calendar.get_events` y `notify.send_message`).
+* **Home Assistant:** Versión `2024.12.0` o superior (necesario para la sintaxis moderna de disparadores, secciones colapsables, `weather.get_forecasts` y `calendar.get_events`).
 * **App oficial de Home Assistant** en Android o iOS para recibir notificaciones enriquecidas con iconos, colores, botones interactivos y borrado automático.
-* **TvOverlay UI (`tvoverlay_ui`)** *(recomendado)* o **Notifications for Android TV / Fire TV (`nfandroidtv`)** *(opcional)* para visualizar los avisos directamente en el televisor.
+* **TvOverlay UI** o **Notifications for Android TV / Fire TV** *(opcional)* para visualizar los avisos directamente en el televisor.
 
 ---
 
 ## 📝 Historial de versiones
-* **`wasp_in_a_box_occupancy_multilang.yaml` `v1.2.0` (2026-12-13):** Añadido interruptor para invertir la lógica del sensor de puerta (`invert_door_sensor`), control automático integrado de iluminación con filtro solar (ocaso/amanecer +/- minutos) y luminosidad (`lux`), acciones extra al ocupar/liberar y notificaciones multilingües (*ES / EN-GB / EU*) en móvil y **TvOverlay UI / Notifications for Android TV**.
-* **`nightly_security_energy_summary.yaml` `v1.7.1` (2026-12-13):** Soporte dual para Android TV con **TvOverlay UI** (4 datos clave separados por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales `
-`), además de botones interactivos dinámicos en móvil.
-* **`weather_report_aemet_multilang.yaml` `v2.1.0` (2026-12-13):** Añadido soporte dual para **TvOverlay UI** (resumen de 4 datos clave separado por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales).
-* **`contact_sensor_left_open_multilang.yaml` `v2.2.0` (2026-12-13):** Añadido soporte dual para **TvOverlay UI** (con selector de dispositivo, identificador estable `target` e icono HTTP/HTTPS) y **Notifications for Android TV** (`notify.send_message`).
-* **`daily_ai_agent_multilang.yaml` `v2.2.0` (2026-12-13):** Añadido soporte dual para **TvOverlay UI** (resumen de 4 datos clave separado por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales).
+* **`appliance_finished_alert_multilang.yaml` `v1.0.0` (2026-12-15):** Nuevo blueprint multilingüe para detección de fin de ciclo de electrodomésticos por potencia (`W`) con cálculo de duración, energía consumida (`kWh`), coste estimado (`€`), recordatorio de descarga y soporte dual para Android TV.
+* **`wasp_in_a_box_occupancy_multilang.yaml` `v1.2.0` (2026-12-14):** Añadido interruptor para invertir la lógica del sensor de puerta (`invert_door_sensor`), control automático de luces por ocaso/amanecer con desplazamiento en minutos o luminosidad (`lux`) y apagado al quedar libre.
+* **`nightly_security_energy_summary.yaml` `v1.7.1` (2026-12-13):** Soporte dual para **TvOverlay UI** (4 datos clave separados por `|`) y **Notifications for Android TV** (`notify.send_message` con saltos de línea reales `
+`), además de botones interactivos en móvil.
+* **`weather_report_aemet_multilang.yaml` `v2.1.0` (2026-12-13):** Integrado soporte dual para **TvOverlay UI** (`tvoverlay_ui.notify`) y **Notifications for Android TV** (`notify.send_message`).
+* **`contact_sensor_left_open_multilang.yaml` `v2.2.0` (2026-12-13):** Integrado soporte dual para **TvOverlay UI** (`tvoverlay_ui.notify`) y **Notifications for Android TV** (`notify.send_message`).
+* **`daily_ai_agent_multilang.yaml` `v2.2.0` (2026-12-13):** Integrado soporte dual para **TvOverlay UI** (`tvoverlay_ui.notify`) y **Notifications for Android TV** (`notify.send_message`).
