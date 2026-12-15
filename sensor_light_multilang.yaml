@@ -1,0 +1,807 @@
+blueprint:
+  name: 💡 Iluminación Inteligente por Sensor / Luz Nocturna y Aviso de Aviso (ES / EN-GB / EU)
+  description: >-
+    **Version:** 1.0.0 (2026-12-15)
+    Control integral y limpio de iluminación por movimiento, presencia o programación horaria en Español (ES),
+    Inglés Británico (EN-GB) o Euskera (EU). Inspirado en Sensor Light de Blacky, pero simplificado y modernizado
+    para Home Assistant 2024.12.0+ sin necesidad de ayudantes intermedios complejos.
+    Incluye control de brillo, temperatura de color (Kelvin) o color RGB, atenuación de aviso antes de apagar,
+    modo Luz Nocturna automática por horario o elevación solar, bloqueo manual (Bypass), condición solar/lux,
+    y notificaciones opcionales en móvil (Android / iOS) y televisores Android TV (TvOverlay UI y Notifications for Android TV).
+  domain: automation
+  source_url: https://raw.githubusercontent.com/jangelgon1/ha-blueprints/main/sensor_light_multilang.yaml
+  author: Personalizado para Home Assistant (ES / EN-GB / EU)
+  homeassistant:
+    min_version: "2024.12.0"
+
+  input:
+    language_section:
+      name: Idioma / Language / Hizkuntza
+      icon: mdi:translate
+      input:
+        language:
+          name: Idioma de las notificaciones
+          description: Selecciona el idioma en el que se enviarán las notificaciones opcionales.
+          default: "es"
+          selector:
+            select:
+              options:
+                - label: Español (España)
+                  value: "es"
+                - label: English (UK)
+                  value: "en"
+                - label: Euskara
+                  value: "eu"
+
+    trigger_section:
+      name: 📡 Disparadores de Movimiento / Presencia
+      icon: mdi:motion-sensor
+      input:
+        motion_triggers:
+          name: Sensores de movimiento, presencia o horarios *
+          description: >-
+            Selecciona uno o varios sensores binarios (movimiento, presencia mmWave, puerta) o ayudantes schedule
+            que encenderán y mantendrán activas las luces.
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain:
+                    - binary_sensor
+                    - schedule
+        turn_off_delay:
+          name: Tiempo de espera antes de apagar
+          description: >-
+            Tiempo que permanecerán encendidas las luces después de que todos los sensores dejen de detectar movimiento.
+          default:
+            minutes: 3
+          selector:
+            duration:
+              enable_day: false
+
+    lights_section:
+      name: 💡 Luces, Interruptores y Escenas (Modo Normal)
+      icon: mdi:lightbulb-outline
+      input:
+        target_lights:
+          name: Luces o interruptores a encender *
+          description: Selecciona las entidades light o switch que se encenderán en modo normal.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain:
+                    - light
+                    - switch
+        activation_scene:
+          name: Escena o script opcional al encender (Opcional)
+          description: Escena o script adicional que se activará al detectarse presencia.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain:
+                    - scene
+                    - script
+        off_scene:
+          name: Escena o script opcional al apagar (Opcional)
+          description: Escena o script que se ejecutará al finalizar el tiempo de espera (útil si usas escenas).
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain:
+                    - scene
+                    - script
+        use_brightness:
+          name: Ajustar brillo en modo normal
+          description: Si se activa, aplica el porcentaje de brillo definido abajo a las bombillas regulables.
+          default: true
+          selector:
+            boolean: {}
+        normal_brightness:
+          name: Brillo modo normal (%)
+          description: Porcentaje de brillo al encender en modo normal.
+          default: 100
+          selector:
+            number:
+              min: 1
+              max: 100
+              mode: slider
+              unit_of_measurement: "%"
+        colour_mode:
+          name: Control de color / temperatura (Opcional)
+          description: Elige si deseas fijar temperatura de color en Kelvin, color RGB o mantener el último ajuste.
+          default: "none"
+          selector:
+            select:
+              options:
+                - label: No modificar color / temperatura
+                  value: "none"
+                - label: Temperatura de color (Kelvin)
+                  value: "kelvin"
+                - label: Color RGB
+                  value: "rgb"
+        normal_kelvin:
+          name: Temperatura de color modo normal (K)
+          description: Temperatura en Kelvin (ej. 2700K cálido, 4000K neutro, 5500K frío).
+          default: 4000
+          selector:
+            number:
+              min: 2000
+              max: 6500
+              step: 100
+              mode: slider
+              unit_of_measurement: K
+        normal_rgb:
+          name: Color RGB modo normal
+          description: Color RGB si elegiste el modo Color RGB.
+          default: [255, 255, 255]
+          selector:
+            color_rgb: {}
+        transition_on:
+          name: Transición de encendido (segundos)
+          description: Duración del encendido suave en bombillas compatibles.
+          default: 1
+          selector:
+            number:
+              min: 0
+              max: 10
+              step: 0.5
+              unit_of_measurement: s
+        transition_off:
+          name: Transición de apagado (segundos)
+          description: Duración del apagado suave en bombillas compatibles.
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 30
+              step: 1
+              unit_of_measurement: s
+
+    dim_before_off_section:
+      name: 🔅 Aviso Atenuado Antes de Apagar (Dim Before OFF)
+      icon: mdi:brightness-6
+      collapsed: true
+      input:
+        enable_dim_before_off:
+          name: Atenuar luces antes de apagarlas por completo
+          description: >-
+            Reduce temporalmente el brillo como aviso visual antes del apagado final para darte tiempo a moverte
+            y mantener la luz encendida.
+          default: false
+          selector:
+            boolean: {}
+        dim_brightness_pct:
+          name: Brillo durante el aviso (%)
+          description: Nivel de brillo al que bajarán las bombillas durante el aviso.
+          default: 20
+          selector:
+            number:
+              min: 1
+              max: 80
+              mode: slider
+              unit_of_measurement: "%"
+        dim_warning_duration:
+          name: Duración del aviso atenuado
+          description: Tiempo que permanecerán atenuadas antes de apagarse del todo.
+          default:
+            seconds: 15
+          selector:
+            duration:
+              enable_day: false
+
+    night_lights_section:
+      name: 🌙 Modo Luz Nocturna (Opcional)
+      icon: mdi:weather-night
+      collapsed: true
+      input:
+        enable_night_lights:
+          name: Activar modo Luz Nocturna
+          description: >-
+            Usa una iluminación más suave (o bombillas distintas) durante la franja horaria nocturna definida.
+          default: false
+          selector:
+            boolean: {}
+        night_after_time:
+          name: Inicio de horario nocturno
+          description: Hora a partir de la cual se aplicará el modo Luz Nocturna.
+          default: "23:30:00"
+          selector:
+            time: {}
+        night_before_time:
+          name: Fin de horario nocturno
+          description: Hora hasta la cual se aplicará el modo Luz Nocturna.
+          default: "07:00:00"
+          selector:
+            time: {}
+        night_target_lights:
+          name: Luces específicas para modo nocturno (Opcional)
+          description: >-
+            Si se deja vacío, usará las mismas luces del modo normal pero con el brillo y color nocturno abajo indicados.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain:
+                    - light
+                    - switch
+        night_brightness:
+          name: Brillo en modo Luz Nocturna (%)
+          description: Porcentaje de brillo suave para desplazamientos nocturnos.
+          default: 15
+          selector:
+            number:
+              min: 1
+              max: 100
+              mode: slider
+              unit_of_measurement: "%"
+        night_kelvin:
+          name: Temperatura de color nocturna (K)
+          description: Temperatura cálida recomendada por la noche (ej. 2200K - 2700K).
+          default: 2200
+          selector:
+            number:
+              min: 2000
+              max: 6500
+              step: 100
+              mode: slider
+              unit_of_measurement: K
+        night_turn_off_delay:
+          name: Tiempo de espera antes de apagar en modo nocturno
+          description: Tiempo de espera tras dejar de detectar movimiento durante la noche.
+          default:
+            minutes: 1
+          selector:
+            duration:
+              enable_day: false
+
+    conditions_section:
+      name: ☀️ Condiciones de Luz Ambiental, Sol y Presencia
+      icon: mdi:theme-light-dark
+      collapsed: true
+      input:
+        only_when_dark_sun:
+          name: Encender solo cuando sea de noche (Sol bajo el horizonte)
+          description: Comprueba la elevación solar (sun.sun) antes de encender las luces.
+          default: false
+          selector:
+            boolean: {}
+        sun_elevation_threshold:
+          name: Elevación solar máxima (grados)
+          description: El sol debe estar por debajo de este ángulo (ej. -1.5° corresponde al crepúsculo/ocaso).
+          default: -1.5
+          selector:
+            number:
+              min: -15
+              max: 15
+              step: 0.5
+              unit_of_measurement: "°"
+        lux_sensor:
+          name: Sensor de luminosidad (lux) (Opcional)
+          description: Si se selecciona, solo encenderá las luces cuando la luz ambiental esté por debajo del umbral.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+                  device_class: illuminance
+        max_lux_threshold:
+          name: Umbral máximo de luminosidad (lux)
+          description: Nivel máximo de lux permitido para encender las luces (ej. 35 lux).
+          default: 35
+          selector:
+            number:
+              min: 1
+              max: 1000
+              step: 5
+              unit_of_measurement: lx
+        presence_zone:
+          name: Zona de presencia obligatoria (Opcional)
+          description: >-
+            Si se selecciona (ej. zone.home), evita encender luces por mascotas cuando no hay nadie en casa.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: zone
+
+    bypass_section:
+      name: ⏸️ Bloqueo Manual / Bypass (Opcional)
+      icon: mdi:cog-pause-outline
+      collapsed: true
+      input:
+        bypass_entities:
+          name: Interruptores de bloqueo (Bypass)
+          description: >-
+            Mientras cualquiera de estas entidades (input_boolean o switch) esté encendida (on),
+            se pausará el encendido/apagado automático por movimiento (ideal para ver películas o mantener luz fija).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain:
+                    - input_boolean
+                    - switch
+        bypass_auto_off_minutes:
+          name: Auto-desactivar Bypass tras X minutos (0 = desactivado)
+          description: >-
+            Si es mayor que 0, apaga automáticamente el interruptor de bloqueo pasado ese tiempo para recuperar el modo automático.
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 480
+              step: 5
+              unit_of_measurement: min
+
+    notify_section:
+      name: 📲 Notificaciones Opcionales (Móvil y Android TV)
+      icon: mdi:cellphone-message
+      collapsed: true
+      input:
+        notify_mode:
+          name: Cuándo enviar notificación
+          description: >-
+            Permite recibir un aviso cuando se activa la iluminación (útil en zonas de paso exteriores, garaje o vigilancia).
+          default: "disabled"
+          selector:
+            select:
+              options:
+                - label: Desactivadas (solo control de luces)
+                  value: "disabled"
+                - label: Al activarse la iluminación
+                  value: "on_trigger"
+                - label: Solo si la alarma está armada
+                  value: "armed_only"
+        zone_name:
+          name: Nombre de la estancia o zona
+          description: Nombre que aparecerá en el aviso (ej. "Garaje", "Porche", "Pasillo").
+          default: "Salón"
+          selector:
+            text: {}
+        alarm_entity:
+          name: Panel de alarma (Opcional, para modo armado)
+          description: Entidad alarm_control_panel si elegiste notificar solo con alarma armada.
+          default: []
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: alarm_control_panel
+        notify_devices:
+          name: Dispositivos móviles (App Home Assistant)
+          description: Teléfonos/tablets que recibirán el aviso.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
+        tv_integration_type:
+          name: Integración de TV a utilizar
+          description: >-
+            Elige entre TvOverlay UI (tvoverlay_ui.notify) o Notifications for Android TV (notify.send_message).
+          default: "tvoverlay_ui"
+          selector:
+            select:
+              options:
+                - label: TvOverlay UI (tvoverlay_ui.notify)
+                  value: "tvoverlay_ui"
+                - label: Notifications for Android TV (notify.send_message)
+                  value: "nfandroidtv"
+        tvoverlay_devices:
+          name: "[TvOverlay UI] Dispositivos Android TV"
+          description: >-
+            Solo si elegiste TvOverlay UI: selecciona uno o varios televisores configurados.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: tvoverlay_ui
+        tvoverlay_targets:
+          name: "[TvOverlay UI] Identificadores estables (Opcional)"
+          description: >-
+            Identificadores target de TvOverlay separados por comas (ej. living_room_tv).
+          default: ""
+          selector:
+            text: {}
+        tvoverlay_icon_url:
+          name: "[TvOverlay UI] URL externa de icono (Opcional)"
+          description: >-
+            URL completa http/https para el icono en TvOverlay UI (no admite /local/).
+          default: ""
+          selector:
+            text: {}
+        android_tv_entities:
+          name: "[Notifications for Android TV] Entidades TV"
+          description: >-
+            Solo si elegiste Notifications for Android TV: selecciona las entidades notify (ej. notify.tv_salon).
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: nfandroidtv
+                  domain: notify
+
+mode: restart
+max_exceeded: silent
+
+variables:
+  blueprint_version: "1.0.0"
+  lang: !input language
+  motion_triggers: !input motion_triggers
+  turn_off_delay: !input turn_off_delay
+  target_lights: !input target_lights
+  activation_scene: !input activation_scene
+  off_scene: !input off_scene
+  use_brightness: !input use_brightness
+  normal_brightness: !input normal_brightness
+  colour_mode: !input colour_mode
+  normal_kelvin: !input normal_kelvin
+  normal_rgb: !input normal_rgb
+  transition_on: !input transition_on
+  transition_off: !input transition_off
+  enable_dim_before_off: !input enable_dim_before_off
+  dim_brightness_pct: !input dim_brightness_pct
+  dim_warning_duration: !input dim_warning_duration
+  enable_night_lights: !input enable_night_lights
+  night_after_time: !input night_after_time
+  night_before_time: !input night_before_time
+  night_target_lights: !input night_target_lights
+  night_brightness: !input night_brightness
+  night_kelvin: !input night_kelvin
+  night_turn_off_delay: !input night_turn_off_delay
+  only_when_dark_sun: !input only_when_dark_sun
+  sun_elevation_threshold: !input sun_elevation_threshold
+  lux_sensor: !input lux_sensor
+  max_lux_threshold: !input max_lux_threshold
+  presence_zone: !input presence_zone
+  bypass_entities: !input bypass_entities
+  bypass_auto_off_minutes: !input bypass_auto_off_minutes
+  notify_mode: !input notify_mode
+  zone_name: !input zone_name
+  alarm_entity: !input alarm_entity
+  notify_devices: !input notify_devices
+  tv_integration_type: !input tv_integration_type
+  tvoverlay_devices: !input tvoverlay_devices
+  tvoverlay_targets: !input tvoverlay_targets
+  tvoverlay_icon_url: !input tvoverlay_icon_url
+  android_tv_entities: !input android_tv_entities
+
+trigger:
+  - trigger: state
+    entity_id: !input motion_triggers
+    to: "on"
+    id: motion_on
+  - trigger: state
+    entity_id: !input motion_triggers
+    to: "off"
+    id: motion_off
+  - trigger: state
+    entity_id: !input bypass_entities
+    to: "on"
+    id: bypass_on
+  - trigger: state
+    entity_id: !input bypass_entities
+    to: "off"
+    id: bypass_off
+
+action:
+  - choose:
+      # RAMA 1: Se activa un Bypass -> auto-apagado opcional del bypass tras X minutos
+      - conditions:
+          - condition: trigger
+            id: bypass_on
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ bypass_auto_off_minutes | int(0) > 0 }}"
+            then:
+              - delay:
+                  minutes: "{{ bypass_auto_off_minutes | int(0) }}"
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ bypass_entities }}"
+
+      # RAMA 2: Movimiento detectado o Bypass desactivado con movimiento activo -> Encender luces
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: motion_on
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: bypass_off
+                  - condition: state
+                    entity_id: !input motion_triggers
+                    match: any
+                    state: "on"
+        sequence:
+          # Comprobar que ningún bypass esté activo
+          - condition: template
+            value_template: >-
+              {{ bypass_entities | length == 0
+                 or (expand(bypass_entities) | selectattr('state', 'eq', 'on') | list | count == 0) }}
+
+          # Comprobar presencia en zona si está configurada
+          - condition: template
+            value_template: >-
+              {{ not (presence_zone is string and presence_zone != '')
+                 or (states(presence_zone) | int(0) > 0) }}
+
+          - variables:
+              any_target_on: >-
+                {% set all_ents = (target_lights + night_target_lights) | unique | list %}
+                {{ expand(all_ents) | selectattr('state', 'eq', 'on') | list | count > 0 }}
+
+              sun_ok: >-
+                {{ not only_when_dark_sun
+                   or (state_attr('sun.sun', 'elevation') | float(0) <= sun_elevation_threshold | float(-1.5)) }}
+
+              lux_ok: >-
+                {{ not (lux_sensor is string and lux_sensor != '' and states(lux_sensor) not in ['unknown', 'unavailable', 'none'])
+                   or (states(lux_sensor) | float(9999) <= max_lux_threshold | float(35)) }}
+
+          # Si las luces ya estaban encendidas (re-disparo), mantenerlas sin cortar por cambio de lux
+          - condition: template
+            value_template: "{{ any_target_on or (sun_ok and lux_ok) }}"
+
+          - variables:
+              now_t: "{{ now().strftime('%H:%M:%S') }}"
+              is_night_window: >-
+                {% if not enable_night_lights %}
+                  false
+                {% elif night_after_time <= night_before_time %}
+                  {{ night_after_time <= now_t <= night_before_time }}
+                {% else %}
+                  {{ now_t >= night_after_time or now_t <= night_before_time }}
+                {% endif %}
+
+              active_entities: >-
+                {% if is_night_window and (night_target_lights | length > 0) %}
+                  {{ night_target_lights }}
+                {% else %}
+                  {{ target_lights }}
+                {% endif %}
+
+              active_lights: "{{ expand(active_entities) | selectattr('domain', 'eq', 'light') | map(attribute='entity_id') | list }}"
+              active_switches: "{{ expand(active_entities) | selectattr('domain', 'eq', 'switch') | map(attribute='entity_id') | list }}"
+
+              light_turn_on_data: >-
+                {% set d = namespace(cfg={}) %}
+                {% if transition_on | float(0) > 0 %}
+                  {% set d.cfg = dict(d.cfg, transition=transition_on | float) %}
+                {% endif %}
+                {% if is_night_window %}
+                  {% set d.cfg = dict(d.cfg, brightness_pct=night_brightness | int(15), color_temp_kelvin=night_kelvin | int(2200)) %}
+                {% else %}
+                  {% if use_brightness %}
+                    {% set d.cfg = dict(d.cfg, brightness_pct=normal_brightness | int(100)) %}
+                  {% endif %}
+                  {% if colour_mode == 'kelvin' %}
+                    {% set d.cfg = dict(d.cfg, color_temp_kelvin=normal_kelvin | int(4000)) %}
+                  {% elif colour_mode == 'rgb' %}
+                    {% set d.cfg = dict(d.cfg, rgb_color=normal_rgb) %}
+                  {% endif %}
+                {% endif %}
+                {{ d.cfg }}
+
+          # Encender bombillas
+          - if:
+              - condition: template
+                value_template: "{{ active_lights | length > 0 }}"
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: "{{ active_lights }}"
+                data: "{{ light_turn_on_data }}"
+
+          # Encender interruptores
+          - if:
+              - condition: template
+                value_template: "{{ active_switches | length > 0 }}"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: "{{ active_switches }}"
+
+          # Activar escena o script opcional
+          - if:
+              - condition: template
+                value_template: "{{ activation_scene is string and activation_scene != '' }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ activation_scene }}"
+
+          # Notificación opcional al activarse (solo en flanco de subida real, cuando no estaban ya encendidas)
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not any_target_on and (
+                       notify_mode == 'on_trigger'
+                       or (notify_mode == 'armed_only' and alarm_entity is string and alarm_entity != ''
+                           and states(alarm_entity) not in ['disarmed', 'unknown', 'unavailable'])
+                     ) }}
+            then:
+              - variables:
+                  crlf: "{{ '%c%c' | format(13, 10) }}"
+                  time_now: "{{ now().strftime('%H:%M') }}"
+                  n_title: >-
+                    {% if lang == 'es' %}💡 Movimiento en {{ zone_name }}
+                    {% elif lang == 'eu' %}💡 Mugimendua: {{ zone_name }}
+                    {% else %}💡 Motion in {{ zone_name }}{% endif %}
+                  n_msg: >-
+                    {% if lang == 'es' %}Iluminación activada a las {{ time_now }}{{ ' (Modo Nocturno)' if is_night_window else '' }}.
+                    {% elif lang == 'eu' %}Argiztapena aktibatuta {{ time_now }}(e)tan{{ ' (Gaueko modua)' if is_night_window else '' }}.
+                    {% else %}Lighting activated at {{ time_now }}{{ ' (Night Mode)' if is_night_window else '' }}.{% endif %}
+                  tvoverlay_target_list: >-
+                    {% if tvoverlay_targets | trim != '' %}
+                      {{ tvoverlay_targets.split(',') | map('trim') | reject('eq', '') | list }}
+                    {% else %}
+                      []
+                    {% endif %}
+                  nfandroidtv_list: >-
+                    {% if android_tv_entities is string and android_tv_entities != '' %}
+                      {{ [android_tv_entities] }}
+                    {% elif android_tv_entities is iterable %}
+                      {{ android_tv_entities | list }}
+                    {% else %}
+                      []
+                    {% endif %}
+
+              - repeat:
+                  for_each: "{{ notify_devices }}"
+                  sequence:
+                    - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+                      continue_on_error: true
+                      data:
+                        title: "{{ n_title }}"
+                        message: "{{ n_msg }}"
+                        data:
+                          tag: "{{ ('sensor_light_' ~ zone_name) | slugify }}"
+                          group: "sensor_lights"
+                          channel: "Lighting"
+                          notification_icon: "mdi:lightbulb-on"
+
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ tv_integration_type == 'tvoverlay_ui' }}"
+                    sequence:
+                      - repeat:
+                          for_each: "{{ tvoverlay_devices }}"
+                          sequence:
+                            - action: tvoverlay_ui.notify
+                              continue_on_error: true
+                              data: >-
+                                {% set tvd = {'device_id': repeat.item, 'title': n_title, 'message': n_msg} %}
+                                {% if tvoverlay_icon_url | trim != '' %}
+                                  {% set tvd = dict(tvd, icon=tvoverlay_icon_url) %}
+                                {% endif %}
+                                {{ tvd }}
+                      - repeat:
+                          for_each: "{{ tvoverlay_target_list }}"
+                          sequence:
+                            - action: tvoverlay_ui.notify
+                              continue_on_error: true
+                              data: >-
+                                {% set tvt = {'target': repeat.item, 'title': n_title, 'message': n_msg} %}
+                                {% if tvoverlay_icon_url | trim != '' %}
+                                  {% set tvt = dict(tvt, icon=tvoverlay_icon_url) %}
+                                {% endif %}
+                                {{ tvt }}
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ tv_integration_type == 'nfandroidtv' and (nfandroidtv_list | length > 0) }}"
+                    sequence:
+                      - repeat:
+                          for_each: "{{ nfandroidtv_list }}"
+                          sequence:
+                            - action: notify.send_message
+                              continue_on_error: true
+                              target:
+                                entity_id: "{{ repeat.item }}"
+                              data:
+                                title: "{{ n_title }}"
+                                message: "{{ n_msg }}"
+
+      # RAMA 3: Todos los sensores en OFF -> Esperar retardo, atenuar opcionalmente y apagar
+      - conditions:
+          - condition: trigger
+            id: motion_off
+          - condition: state
+            entity_id: !input motion_triggers
+            match: all
+            state: "off"
+        sequence:
+          - condition: template
+            value_template: >-
+              {{ bypass_entities | length == 0
+                 or (expand(bypass_entities) | selectattr('state', 'eq', 'on') | list | count == 0) }}
+
+          - variables:
+              now_t: "{{ now().strftime('%H:%M:%S') }}"
+              is_night_window: >-
+                {% if not enable_night_lights %}
+                  false
+                {% elif night_after_time <= night_before_time %}
+                  {{ night_after_time <= now_t <= night_before_time }}
+                {% else %}
+                  {{ now_t >= night_after_time or now_t <= night_before_time }}
+                {% endif %}
+              all_managed: "{{ (target_lights + night_target_lights) | unique | list }}"
+              managed_lights: "{{ expand(all_managed) | selectattr('domain', 'eq', 'light') | map(attribute='entity_id') | list }}"
+              managed_switches: "{{ expand(all_managed) | selectattr('domain', 'eq', 'switch') | map(attribute='entity_id') | list }}"
+
+          - if:
+              - condition: template
+                value_template: "{{ is_night_window }}"
+            then:
+              - delay: "{{ night_turn_off_delay }}"
+            else:
+              - delay: "{{ turn_off_delay }}"
+
+          # Aviso atenuado antes de apagar (Dim Before OFF)
+          - if:
+              - condition: template
+                value_template: "{{ enable_dim_before_off and (managed_lights | length > 0) }}"
+            then:
+              - variables:
+                  lights_currently_on: "{{ expand(managed_lights) | selectattr('state', 'eq', 'on') | map(attribute='entity_id') | list }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ lights_currently_on | length > 0 }}"
+                then:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ lights_currently_on }}"
+                    data:
+                      brightness_pct: "{{ dim_brightness_pct | int(20) }}"
+                      transition: 1
+                  - delay: "{{ dim_warning_duration }}"
+
+          # Apagar todas las luces gestionadas
+          - if:
+              - condition: template
+                value_template: "{{ managed_lights | length > 0 }}"
+            then:
+              - action: light.turn_off
+                target:
+                  entity_id: "{{ managed_lights }}"
+                data: >-
+                  {% if transition_off | float(0) > 0 %}
+                    {{ {'transition': transition_off | float} }}
+                  {% else %}
+                    {}
+                  {% endif %}
+
+          # Apagar interruptores gestionados
+          - if:
+              - condition: template
+                value_template: "{{ managed_switches | length > 0 }}"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: "{{ managed_switches }}"
+
+          # Ejecutar escena o script de apagado opcional
+          - if:
+              - condition: template
+                value_template: "{{ off_scene is string and off_scene != '' }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ off_scene }}"
