@@ -1,0 +1,173 @@
+blueprint:
+  name: Sensor Light - Bypass + Modo Nocturno Sun
+  description: >
+    Enciende luces por sensor con retardo de apagado. Incluye Bypass para forzar
+    encendido y Modo Nocturno basado en el ocaso (sunset) con offset ± minutos.
+  domain: automation
+  input:
+    motion_sensor:
+      name: Sensor de movimiento / puerta
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    light_target:
+      name: Luces / Interruptores
+      selector:
+        target:
+          entity:
+            domain: [light, switch]
+    time_delay:
+      name: Retardo de apagado (minutos)
+      default: 5
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 0.5
+          unit_of_measurement: minutos
+    brightness:
+      name: Brillo normal (%)
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+
+    # ---------- BYPASS ----------
+    bypass_switch:
+      name: Bypass (interruptor/helper ON/OFF)
+      description: >
+        Cuando está ON, fuerza el encendido de las luces ignorando el sensor.
+        Debe ser una entidad con estado ON/OFF (switch, input_boolean, etc.).
+      default: []
+      selector:
+        entity:
+          domain: [switch, input_boolean]
+    bypass_brightness:
+      name: Brillo durante Bypass (%)
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+
+    # ---------- MODO NOCTURNO (SUN) ----------
+    night_mode_enabled:
+      name: Activar Modo Nocturno (basado en ocaso)
+      default: false
+      selector:
+        boolean: {}
+    night_brightness:
+      name: Brillo en Modo Nocturno (%)
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+    night_offset_minutes:
+      name: Offset respecto al ocaso (minutos)
+      description: >
+        Valor negativo = antes del ocaso. Valor positivo = después del ocaso.
+        Ejemplo: -30 enciende el modo nocturno 30 min antes de sunset.
+      default: 0
+      selector:
+        number:
+          min: -120
+          max: 120
+          step: 1
+          unit_of_measurement: minutos
+
+mode: restart
+max_exceeded: silent
+
+variables:
+  night_active: >
+    {% if night_mode_enabled %}
+      {% set sunset = state_attr('sun.sun', 'next_setting') %}
+      {% if sunset is not none %}
+        {% set sunset_ts = as_timestamp(sunset) %}
+        {% set offset_sec = (night_offset_minutes | float(0)) * 60 %}
+        {% set night_start = sunset_ts + offset_sec %}
+        {{ as_timestamp(now()) >= night_start }}
+      {% else %}
+        false
+      {% endif %}
+    {% else %}
+      false
+    {% endif %}
+  bypass_on: >
+    {% if bypass_switch is not none and bypass_switch | length > 0 %}
+      {{ is_state(bypass_switch, 'on') }}
+    {% else %}
+      false
+    {% endif %}
+
+trigger:
+  - platform: state
+    entity_id: !input motion_sensor
+    to: "on"
+  - platform: state
+    entity_id: !input bypass_switch
+    to: "on"
+  - platform: state
+    entity_id: !input bypass_switch
+    to: "off"
+
+condition: []
+
+action:
+  - choose:
+      # ===== BYPASS ACTIVO =====
+      - conditions:
+          - condition: template
+            value_template: "{{ bypass_on }}"
+        sequence:
+          - service: light.turn_on
+            target: !input light_target
+            data:
+              brightness_pct: !input bypass_brightness
+          - stop: "Bypass activo, luces forzadas"
+
+      # ===== MODO NOCTURNO =====
+      - conditions:
+          - condition: template
+            value_template: "{{ night_active and not bypass_on }}"
+        sequence:
+          - service: light.turn_on
+            target: !input light_target
+            data:
+              brightness_pct: !input night_brightness
+          - wait_for_trigger:
+              - platform: state
+                entity_id: !input motion_sensor
+                to: "off"
+            timeout:
+              minutes: !input time_delay
+            continue_on_timeout: true
+          - service: light.turn_off
+            target: !input light_target
+          - stop: "Modo nocturno completado"
+
+      # ===== MODO NORMAL =====
+      - conditions: []
+        sequence:
+          - service: light.turn_on
+            target: !input light_target
+            data:
+              brightness_pct: !input brightness
+          - wait_for_trigger:
+              - platform: state
+                entity_id: !input motion_sensor
+                to: "off"
+            timeout:
+              minutes: !input time_delay
+            continue_on_timeout: true
+          - service: light.turn_off
+            target: !input light_target
